@@ -40,6 +40,14 @@ final class Theme {
         return 0xFF000000 | (i < ACCENTS.length ? ACCENTS[i] : rainbow(0));
     }
 
+    static int textOf(int i) {
+        return 0xFF000000 | TEXTS[i];
+    }
+
+    static int backOf(int i) {
+        return BACKS[i];
+    }
+
     static int text(Settings s) {
         return 0xFF000000 | TEXTS[pick(s, "text", 0, TEXTS.length)];
     }

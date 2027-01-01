@@ -38,6 +38,7 @@ final class WorldMap {
     }
 
     private final Map<Long, Region> regions = new HashMap<>();
+    final SiteMap site = new SiteMap();
     private String world = "";
     private int step, ticks, made;
 
@@ -168,12 +169,18 @@ final class WorldMap {
     /** Fills the rectangle with the map, centred on a world position, at zoom screen pixels per block. */
     void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, double centreX, double centreZ, double zoom) {
         g.fill(x, y, x + w, y + h, 0xFF101218);
-        if (world.isEmpty()) return;
+        boolean website = ElderHelper.settings.on("map.website");
+        if (world.isEmpty() && !website) return;
         g.enableScissor(x, y, x + w, y + h);
         g.pose().pushMatrix();
         g.pose().translate(x + w / 2f, y + h / 2f);
         g.pose().scale((float) zoom, (float) zoom);
         g.pose().translate((float) -centreX, (float) -centreZ);
+        if (website && site.draw(g)) {
+            g.pose().popMatrix();
+            g.disableScissor();
+            return;
+        }
         int fromX = (int) Math.floor((centreX - w / 2.0 / zoom) / SIZE), toX = (int) Math.floor((centreX + w / 2.0 / zoom) / SIZE);
         int fromZ = (int) Math.floor((centreZ - h / 2.0 / zoom) / SIZE), toZ = (int) Math.floor((centreZ + h / 2.0 / zoom) / SIZE);
         for (int rx = fromX; rx <= toX; rx++) {

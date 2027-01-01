@@ -4,8 +4,8 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="elderhelper"
-version="7.3.0"
-displayName="Minebounds"
+version="8.0.0"
+displayName="Project Elder"
 description="Minebounds: menu, Elder Mine timers, mob finder, recipes and treasure map progress."
 
 [[dependencies.elderhelper]]

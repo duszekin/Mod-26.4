@@ -25,7 +25,7 @@ final class MapScreen extends Screen {
     private int page;
 
     MapScreen() {
-        super(Component.literal("Minebounds Map"));
+        super(Component.literal("Project Elder Map"));
     }
 
     @Override
@@ -109,7 +109,11 @@ final class MapScreen extends Screen {
             () -> Hud.Box.MINIMAP.flip(s));
         button(g, "Zoom: " + new String[] {"Far", "Normal", "Close"}[mini], 86, 20, 80, false,
             () -> s.set("minimap.zoom", (mini + 1) % 3));
-        button(g, "Record", 168, 20, 80, s.on("map.record"), () -> s.toggle("map.record"));
+        button(g, "Website Map", 168, 20, 80, s.on("map.website"), () -> s.toggle("map.website"));
+        button(g, "Update Map", 4, 36, 80, false, () -> ElderHelper.map.site.refresh());
+        if (s.on("map.website") && !ElderHelper.map.site.status().isEmpty()) {
+            g.text(font, Text.title(ElderHelper.map.site.status()), 90, 39, 0xFFFFF07A, true);
+        }
 
         // side panel with the waypoint list
         int left = width - SIDE;
@@ -145,7 +149,7 @@ final class MapScreen extends Screen {
             button(g, "Page " + (page + 1) + " Of " + pages, left + 6, height - 40, SIDE - 12, false, () -> page++);
         }
         g.text(font, Text.title("right-click map to add"), left + 6, height - 22, 0xFFA8ACB8, true);
-        g.text(font, Text.title("explored ground stays"), left + 6, height - 11, 0xFFA8ACB8, true);
+        g.text(font, Text.title("terrain from minebounds.com"), left + 6, height - 11, 0xFFA8ACB8, true);
 
         // details of the pin under the mouse
         Pin over = pinAt(g.mouseX(), g.mouseY());

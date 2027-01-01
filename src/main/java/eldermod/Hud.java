@@ -28,7 +28,8 @@ final class Hud {
         MUSIC("music", "Current Song", false, 0, 750),
         COORDS("coords", "Coordinates", false, 1000, 750),
         GUIDE("guide", "Guide Target", false, 500, 120),
-        MINIMAP("minimap", "Minimap", false, 1000, 0);
+        MINIMAP("minimap", "Minimap", false, 1000, 0),
+        REMNANTS("remnants", "Remnants In Sight", true, 500, 200);
 
         final String key, title;
         final boolean startsOn;
@@ -81,8 +82,28 @@ final class Hud {
             return s.on("hud." + key + ".bars");
         }
 
+        static final String[] PARTS = {".x", ".y", ".percent", ".style", ".colour", ".header", ".bars",
+            ".text", ".back", ".opacity"};
+
+        /** 0 follows the menu, otherwise one of the choices. */
+        int look(Settings s, String part, int choices) {
+            return Theme.pick(s, "hud." + key + part, 0, choices + 1);
+        }
+
+        int textColour(Settings s) {
+            int c = look(s, ".text", Theme.TEXT_NAMES.length);
+            return c == 0 ? Theme.text(s) : Theme.textOf(c - 1);
+        }
+
+        int background(Settings s) {
+            int b = look(s, ".back", Theme.BACK_NAMES.length), o = look(s, ".opacity", Theme.OPACITY.length);
+            int colour = b == 0 ? Theme.background(s) & 0xFFFFFF : Theme.backOf(b - 1);
+            int alpha = o == 0 ? Theme.background(s) >>> 24 : Theme.OPACITY[o - 1] * 255 / 100;
+            return alpha << 24 | colour;
+        }
+
         void reset(Settings s) {
-            for (String part : new String[] {".x", ".y", ".percent", ".style", ".colour", ".header", ".bars"}) {
+            for (String part : PARTS) {
                 s.remove("hud." + key + part);
             }
         }
@@ -99,6 +120,7 @@ final class Hud {
                 case COORDS -> Items.COMPASS;
                 case GUIDE -> Items.ENDER_EYE;
                 case MINIMAP -> Items.MAP;
+                case REMNANTS -> Items.CRYING_OBSIDIAN;
             };
         }
     }
@@ -192,6 +214,10 @@ final class Hud {
                 }
             }
             case MINIMAP -> out.add(Row.of(""));
+            case REMNANTS -> {
+                Remnants r = ElderHelper.remnants;
+                if (r.count() > 0) out.add(Row.of(r.count() + (r.count() == 1 ? " remnant" : " remnants"), r.nearest()));
+            }
             case GUIDE -> {
                 Guide guide = ElderHelper.guide;
                 if (guide.active()) out.add(Row.of(Guide.pretty(guide.targetName()), String.valueOf(guide.distance(guide.targetName()))));
@@ -273,7 +299,7 @@ final class Hud {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(scale, scale);
-        frame(g, s, style, accent, w, h);
+        frame(g, box.background(s), style, accent, w, h);
         if (header) {
             if (style != 3) g.fillGradient(2, 2, w - 2, 19, alpha(accent, 0x70), alpha(accent, 0x10));
             g.pose().pushMatrix();
@@ -287,7 +313,7 @@ final class Hud {
         if (minimap) minimap(g, s, pad, top, w - pad * 2);
         int at = top;
         for (Row row : minimap ? List.<Row>of() : rows) {
-            int colour = row.colour() != 0 ? row.colour() : Theme.text(s);
+            int colour = row.colour() != 0 ? row.colour() : box.textColour(s);
             g.text(font, Text.title(row.label()), pad, at, colour, true);
             if (!row.value().isEmpty()) {
                 String value = Text.title(row.value());
@@ -320,8 +346,7 @@ final class Hud {
         g.centeredText(Minecraft.getInstance().font, "N", x + half, y + 2, 0xFFFFFFFF);
     }
 
-    private static void frame(GuiGraphicsExtractor g, Settings s, int style, int accent, int w, int h) {
-        int back = Theme.background(s);
+    private static void frame(GuiGraphicsExtractor g, int back, int style, int accent, int w, int h) {
         switch (style) {
             case 0 -> { // Royal: double trim with corner jewels
                 g.fillGradient(0, 0, w, h, back, mix(back, 0xFF000000, 0.35) & 0x00FFFFFF | back & 0xFF000000);

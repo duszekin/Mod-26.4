@@ -7,114 +7,152 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
-import java.util.Locale;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
-/** The menu opened with B. Buttons are drawn by the mod so they follow the chosen colours. */
+/** The menu opened with B: a rail of groups, a row of pages and cards that follow the chosen colours. */
 final class Menu extends Screen {
-    private static final String[] TABS = {"Timers", "Mobs", "NPCs", "Places", "Next Step", "Progress", "Pickaxe", "Wiki", "Treasure", "Recipes", "Music", "Display", "Settings", "Blocks", "World Map"};
+    private static final String[] GROUPS = {"Mines", "Explore", "Progress", "Build", "Music", "Settings"};
+    private static final String[] GROUP_ICONS = {"diamond_pickaxe", "compass", "nether_star", "anvil", "jukebox", "comparator"};
+    private static final String[][] PAGES = {
+        {"Timers", "Blocks", "Remnants"},
+        {"Mobs", "NPCs", "Places", "World Map"},
+        {"Progress", "Treasure", "Next Step"},
+        {"Pickaxe", "Recipes", "Wiki"},
+        {"Music"},
+        {"Screen", "Look", "Alerts"}
+    };
     private static final String[] STYLES = {"", "melee", "ranged", "magic"};
-    private static final int GREY = 0xFFA8ACB8, GREEN = 0xFF6CE66C, ROW = 0x28FFFFFF, HOVER = 0x50FFFFFF;
+    private static final String[] FILTERS = {"All", "Melee", "Ranged", "Magic", "Armour", "Potions", "Food", "Other"};
+    private static final int RAIL = 56;
+    private static final int GREY = 0xFF9BA0AE, GREEN = 0xFF6CE66C, CARD = 0x16FFFFFF, HOVER = 0x2CFFFFFF;
 
     private record Hit(int x, int y, int w, int h, Runnable action) {}
+
+    private record Recipe(String name, String[] materials, String kind, String level) {}
+
+    private static final List<Recipe> RECIPES = Guide.read("/recipes.txt").stream().map(l -> l.split("\\|", -1))
+        .map(p -> new Recipe(p[0], p[1].split(", "), p[2], p[3])).toList();
 
     private final Settings settings = ElderHelper.settings;
     private final Guide guide = ElderHelper.guide;
     private final Treasure treasure = ElderHelper.treasure;
     private final Steps steps = ElderHelper.steps;
+    private final Xp xp = ElderHelper.xp;
     private final List<Hit> hits = new ArrayList<>();
+    private final List<int[]> fields = new ArrayList<>();
 
-    private int px, py, pw, ph, cx, cw;
+    private int px, py, pw, ph, cx, cw, top;
     private int page, pages = 1;
     private String search = "";
     private String category = "";
+    private String filter = "All";
+    private Recipe open;
+    private boolean editing;
     private int build;
     private String buildKey = "";
     private Builds.Result result;
-    private final Xp xp = ElderHelper.xp;
 
     Menu() {
-        super(Component.literal("Minebounds"));
+        super(Component.literal("Project Elder"));
     }
 
-    private int tab() {
-        return Math.floorMod(settings.number("menu.tab", 0), TABS.length);
+    private int group() {
+        return Math.floorMod(settings.number("menu.group", 0), GROUPS.length);
+    }
+
+    private String current() {
+        String[] list = PAGES[group()];
+        return list[Math.floorMod(settings.number("menu.page." + group(), 0), list.length)];
     }
 
     @Override
     protected void init() {
-        pw = Math.min(width - 12, 440);
-        ph = Math.min(height - 12, 240);
+        pw = Math.min(width - 12, 430);
+        ph = Math.min(height - 12, 256);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
-        cx = px + 88;
-        cw = pw - 96;
+        cx = px + RAIL + 8;
+        cw = pw - RAIL - 16;
+        top = py + 46;
+        fields.clear();
 
-        switch (tab()) {
-            case 1 -> {
-                box(cx + 34, py + 26, 36, String.valueOf(settings.number("level", 1)), v -> {
+        switch (current()) {
+            case "Mobs" -> {
+                box(cx + 24, top, 30, String.valueOf(settings.number("level", 1)), v -> {
                     settings.set("level", Math.max(1, parse(v)));
                     page = 0;
                 });
-                searchBox(cx + 138, cw - 138, "Search All Mobs");
+                searchBox(cx + 130, top, cw - 130, "Search All Mobs");
             }
-            case 2 -> searchBox(cx, cw, "Search Name Or What You Need");
-            case 3 -> searchBox(cx, cw - 70, "Search, Or Name A Marker");
-            case 4 -> box(cx + 52, py + 26, 30, String.valueOf(steps.prestige()), v -> {
+            case "NPCs" -> searchBox(cx, top, cw, "Search Name Or What You Need");
+            case "Places" -> searchBox(cx, top, cw - 70, "Search, Or Name A Marker");
+            case "Blocks" -> searchBox(cx, top, cw, "Type A Block, Like Diamond");
+            case "Recipes" -> {
+                if (open == null) searchBox(cx, top, cw, "Search Item Or Material");
+            }
+            case "Next Step" -> box(cx + 48, top, 30, String.valueOf(steps.prestige()), v -> {
                 settings.set("prestige", parse(v));
                 page = 0;
             });
-            case 5 -> {
-                box(cx + 110, py + 26, 30, String.valueOf(xp.prestige()), v -> xp.setPrestige(parse(v)));
-                box(cx + 110, py + 46, 30, xp.letter(xp.rank()), v -> xp.setRank(v));
-                box(cx + 110, py + 66, 60, String.valueOf(xp.done()), v -> xp.setDone(parse(v)));
-                box(cx + 110, py + 86, 30, String.valueOf(xp.perBlock()), v -> settings.set("xp.block", Math.max(1, parse(v))));
+            case "Progress" -> {
+                if (editing) {
+                    box(cx + 90, top + 20, 50, String.valueOf(xp.prestige()), v -> xp.setPrestige(parse(v)));
+                    box(cx + 90, top + 40, 50, xp.letter(xp.rank()), v -> xp.setRank(v));
+                    box(cx + 90, top + 60, 70, String.valueOf(xp.done()), v -> xp.setDone(parse(v)));
+                    box(cx + 90, top + 80, 50, String.valueOf(xp.perBlock()),
+                        v -> settings.set("xp.block", Math.max(1, parse(v))));
+                }
             }
-            case 6 -> {
-                box(cx + cw - 40, py + 26, 38, String.valueOf(settings.number("pick.weight", 100)),
-                    v -> settings.set("pick.weight", parse(v)));
-                box(cx + 86, py + 46, 26, String.valueOf(settings.number("turbo.upgrades", 0)),
-                    v -> settings.set("turbo.upgrades", Math.min(20, parse(v))));
-                box(cx + 178, py + 46, 26, String.valueOf(settings.number("turbo.speed", 8)),
-                    v -> settings.set("turbo.speed", parse(v)));
-            }
-            case 8 -> {
+            case "Treasure" -> {
                 int kind = treasure.selected();
-                box(cx + 92, py + 108, 60, String.valueOf(treasure.need(kind)),
+                box(cx + 44, top + 108, 50, String.valueOf(treasure.need(kind)),
                     v -> treasure.set(kind, parse(v), treasure.done(kind)));
-                box(cx + 92, py + 130, 60, String.valueOf(treasure.done(kind)),
+                box(cx + 140, top + 108, 50, String.valueOf(treasure.done(kind)),
                     v -> treasure.set(kind, treasure.need(kind), parse(v)));
             }
-            case 9 -> searchBox(cx, cw, "Search Item Or Material");
-            case 10 -> {
-                if (spotifySource()) box(cx + 60, py + 78, cw - 60, settings.get("spotify.client", ""),
+            case "Pickaxe" -> {
+                box(cx + 40, top + 40, 30, String.valueOf(settings.number("pick.weight", 100)),
+                    v -> settings.set("pick.weight", parse(v)));
+                box(cx + 110, top + 40, 24, String.valueOf(settings.number("turbo.upgrades", 0)),
+                    v -> settings.set("turbo.upgrades", Math.min(20, parse(v))));
+                box(cx + 186, top + 40, 24, String.valueOf(settings.number("turbo.speed", 8)),
+                    v -> settings.set("turbo.speed", parse(v)));
+            }
+            case "Music" -> {
+                if (spotifySource()) box(cx + 56, top + 37, cw - 56, settings.get("spotify.client", ""),
                     v -> settings.set("spotify.client", v.trim())).setMaxLength(64);
             }
-            case 13 -> searchBox(cx, cw, "Type A Block, Like Diamond");
-            case 12 -> box(cx + 70, py + 206, cw - 70, settings.get("sound.id", "minecraft:entity.experience_orb.pickup"),
+            case "Alerts" -> box(cx + 52, top + 100, cw - 52,
+                settings.get("sound.id", "minecraft:entity.experience_orb.pickup"),
                 v -> settings.set("sound.id", v.trim())).setMaxLength(100);
             default -> {
             }
         }
     }
 
+    /** A text field on a rounded backing, 16 high. */
     private EditBox box(int x, int y, int w, String value, Consumer<String> changed) {
-        EditBox box = new EditBox(font, x, y, w, 16, Component.literal("Input"));
+        fields.add(new int[] {x, y, w});
+        EditBox box = new EditBox(font, x + 4, y + 4, w - 8, 10, Component.literal("Input"));
+        box.setBordered(false);
         box.setMaxLength(40);
         box.setValue(value);
         box.setResponder(changed);
         return addRenderableWidget(box);
     }
 
-    private void searchBox(int x, int w, String hint) {
-        box(x, py + 26, w, search, v -> {
-            search = v.toLowerCase().trim();
+    private void searchBox(int x, int y, int w, String hint) {
+        box(x, y, w, search, v -> {
+            search = v.toLowerCase(Locale.ROOT).trim();
             page = 0;
         }).setHint(Component.literal(hint));
     }
@@ -127,15 +165,18 @@ final class Menu extends Screen {
         }
     }
 
-    private void show(int tab) {
-        if (TABS[tab].equals("World Map")) {
+    private void open(int group, int sub) {
+        if (PAGES[group][sub].equals("World Map")) {
             Minecraft.getInstance().gui.setScreen(new MapScreen());
             return;
         }
-        settings.set("menu.tab", tab);
+        settings.set("menu.group", group);
+        settings.set("menu.page." + group, sub);
         page = 0;
         search = "";
         category = "";
+        this.open = null;
+        editing = false;
         rebuildWidgets();
     }
 
@@ -146,19 +187,51 @@ final class Menu extends Screen {
 
     // ---- drawing helpers ----
 
+    private int accent() {
+        return Theme.accent(settings);
+    }
+
+    private int white() {
+        return Theme.text(settings);
+    }
+
     private void label(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int colour) {
         g.text(font, font.plainSubstrByWidth(Text.title(text), Math.max(0, maxWidth)), x, y, colour, true);
     }
 
+    private void right(GuiGraphicsExtractor g, String text, int x, int y, int colour) {
+        String shown = Text.title(text);
+        g.text(font, shown, x - font.width(shown), y, colour, true);
+    }
+
+    private void big(GuiGraphicsExtractor g, String text, int x, int y, float scale, int colour) {
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale, scale);
+        g.text(font, Text.title(text), 0, 0, colour, true);
+        g.pose().popMatrix();
+    }
+
+    private boolean over(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        return g.mouseX() >= x && g.mouseX() < x + w && g.mouseY() >= y && g.mouseY() < y + h;
+    }
+
+    private void card(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        Ui.round(g, x, y, w, h, CARD);
+    }
+
+    /** A card that can be clicked. */
+    private void tile(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean selected, Runnable action) {
+        Ui.round(g, x, y, w, h, over(g, x, y, w, h) ? HOVER : CARD);
+        if (selected) g.fill(x + 4, y + h - 2, x + w - 4, y + h - 1, accent());
+        hits.add(new Hit(x, y, w, h, action));
+    }
+
     private void button(GuiGraphicsExtractor g, String text, int x, int y, int w, int h, boolean selected, Runnable action) {
-        boolean over = g.mouseX() >= x && g.mouseX() < x + w && g.mouseY() >= y && g.mouseY() < y + h;
-        int accent = Theme.accent(settings);
-        g.fill(x, y, x + w, y + h, over ? HOVER : ROW);
-        if (selected) g.fill(x, y, x + 2, y + h, accent);
-        if (over) g.outline(x, y, w, h, accent);
+        boolean over = over(g, x, y, w, h);
+        Ui.round(g, x, y, w, h, selected ? accent() & 0x50FFFFFF : over ? HOVER : CARD);
         String shown = font.plainSubstrByWidth(Text.title(text), w - 4);
-        g.text(font, shown, x + (w - font.width(shown)) / 2, y + (h - 8) / 2,
-            selected ? accent : Theme.text(settings), true);
+        g.text(font, shown, x + (w - font.width(shown)) / 2, y + (h - 8) / 2, selected ? 0xFFFFFFFF : white(), true);
         hits.add(new Hit(x, y, w, h, action));
     }
 
@@ -166,9 +239,11 @@ final class Menu extends Screen {
         button(g, text, x, y, w, 16, false, action);
     }
 
-    private void bar(GuiGraphicsExtractor g, int x, int y, int w, double part, int colour) {
-        g.fill(x, y, x + w, y + 4, ROW);
-        g.fill(x, y, x + (int) (w * Math.max(0, Math.min(1, part))), y + 4, colour);
+    /** A card with a name on the left and a switch on the right. */
+    private void toggle(GuiGraphicsExtractor g, String text, int x, int y, int w, boolean on, Runnable action) {
+        tile(g, x, y, w, 18, false, action);
+        label(g, text, x + 6, y + 5, w - 30, white());
+        Ui.toggle(g, x + w - 22, y + 4, on, accent());
     }
 
     private List<String> wrap(String text, int width) {
@@ -189,416 +264,325 @@ final class Menu extends Screen {
     private int paging(GuiGraphicsExtractor g, int count, int perPage) {
         pages = Math.max(1, (count + perPage - 1) / perPage);
         page = Math.floorMod(page, pages);
-        label(g, "Page " + (page + 1) + " Of " + pages + "  (Scroll)", cx, py + ph - 18, cw - 50, GREY);
-        button(g, "<", cx + cw - 42, py + ph - 22, 20, () -> page--);
-        button(g, ">", cx + cw - 20, py + ph - 22, 20, () -> page++);
+        if (pages > 1) {
+            int y = py + ph - 18;
+            right(g, (page + 1) + " / " + pages, cx + cw - 46, y + 3, GREY);
+            button(g, "<", cx + cw - 40, y, 18, 14, false, () -> page--);
+            button(g, ">", cx + cw - 18, y, 18, 14, false, () -> page++);
+        }
         return page * perPage;
+    }
+
+    /** How many rows of a height fit between y and the page buttons. */
+    private int rows(int y, int height) {
+        return Math.max(1, (py + ph - 20 - y) / height);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         hits.clear();
-        int accent = Theme.accent(settings);
-        g.fill(px, py, px + pw, py + ph, Theme.background(settings));
-        g.outline(px, py, pw, ph, accent);
-        g.fill(px, py, px + pw, py + 3, accent);
-        g.fill(px + 84, py + 24, px + 85, py + ph - 6, ROW);
-        label(g, "MINEBOUNDS", px + 10, py + 10, 100, accent);
-        label(g, TABS[tab()], cx, py + 10, cw, Theme.text(settings));
+        pages = 1;
+        int accent = accent();
+        Ui.round(g, px - 1, py - 1, pw + 2, ph + 2, accent & 0x60FFFFFF);
+        Ui.round(g, px, py, pw, ph, Theme.background(settings));
+        Ui.round(g, px + 3, py + 3, RAIL - 2, ph - 6, 0x30000000);
+
+        label(g, "PROJECT ELDER", cx, py + 8, cw, accent);
         if (guide.active()) {
-            label(g, "Guiding: " + Guide.pretty(guide.targetName()), cx + 60, py + 10, cw - 104, GREEN);
-            button(g, "Stop", px + pw - 40, py + 6, 34, guide::stop);
-        }
-        int step = Math.min(21, (ph - 30) / TABS.length);
-        for (int i = 0; i < TABS.length; i++) {
-            int index = i;
-            button(g, TABS[i], px + 6, py + 26 + i * step, 74, step - 2, i == tab(), () -> show(index));
+            label(g, "Guiding: " + Guide.pretty(guide.targetName()), cx + 90, py + 8, cw - 136, GREEN);
+            button(g, "Stop", px + pw - 40, py + 5, 34, 14, false, guide::stop);
         }
 
-        switch (tab()) {
-            case 0 -> timers(g);
-            case 1 -> mobs(g);
-            case 2 -> npcs(g);
-            case 3 -> places(g);
-            case 4 -> nextStep(g);
-            case 5 -> progress(g);
-            case 6 -> pickaxe(g);
-            case 7 -> wiki(g);
-            case 8 -> treasureTab(g);
-            case 9 -> recipes(g);
-            case 10 -> music(g);
-            case 11 -> display(g);
-            case 13 -> blocks(g);
-            default -> settingsTab(g);
+        int step = Math.min(38, (ph - 12) / GROUPS.length);
+        for (int i = 0; i < GROUPS.length; i++) {
+            int index = i, y = py + 6 + i * step;
+            boolean on = i == group();
+            Ui.round(g, px + 6, y, RAIL - 8, step - 3,
+                on ? accent & 0x48FFFFFF : over(g, px + 6, y, RAIL - 8, step - 3) ? HOVER : 0);
+            Ui.item(g, Ui.icon(GROUP_ICONS[i]), px + 6 + (RAIL - 24) / 2, y + Math.max(0, (step - 30) / 2) + 1);
+            if (step >= 30) {
+                String name = GROUPS[i];
+                g.centeredText(font, name, px + 4 + RAIL / 2, y + step - 13, on ? 0xFFFFFFFF : GREY);
+            }
+            hits.add(new Hit(px + 6, y, RAIL - 8, step - 3,
+                () -> open(index, Math.floorMod(settings.number("menu.page." + index, 0), PAGES[index].length))));
+        }
+
+        String[] list = PAGES[group()];
+        int tabW = Math.min(72, (cw - (list.length - 1) * 3) / list.length);
+        for (int i = 0; i < list.length; i++) {
+            int index = i;
+            button(g, list[i], cx + i * (tabW + 3), py + 22, tabW, 16, list[i].equals(current()), () -> open(group(), index));
+        }
+
+        for (int[] f : fields) Ui.round(g, f[0], f[1], f[2], 16, 0x50000000);
+
+        switch (current()) {
+            case "Timers" -> timers(g);
+            case "Blocks" -> blocks(g);
+            case "Remnants" -> remnants(g);
+            case "Mobs" -> mobs(g);
+            case "NPCs" -> npcs(g);
+            case "Places" -> places(g);
+            case "Progress" -> progress(g);
+            case "Treasure" -> treasureTab(g);
+            case "Next Step" -> nextStep(g);
+            case "Pickaxe" -> pickaxe(g);
+            case "Recipes" -> recipes(g);
+            case "Wiki" -> wiki(g);
+            case "Music" -> music(g);
+            case "Screen" -> screen(g);
+            case "Look" -> look(g);
+            default -> alerts(g);
         }
         super.extractRenderState(g);
     }
 
+    // ---- mines ----
+
     private void timers(GuiGraphicsExtractor g) {
         long now = System.currentTimeMillis();
-        int row = Math.min(32, (ph - 30) / Timers.MINES.length);
+        int w = (cw - 4) / 2, h = Math.min(62, (py + ph - 6 - top) / 3 - 4);
+        String[] icons = {"prismarine_shard", "nautilus_shell", "gold_ingot", "magma_cream", "echo_shard", "sculk_catalyst"};
         for (int i = 0; i < Timers.MINES.length; i++) {
             Timers.Mine m = Timers.MINES[i];
-            int y = py + 26 + i * row;
-            boolean open = m.open(now);
-            label(g, "P" + m.prestige() + " " + m.name(), cx, y + 2, cw - 110, Theme.text(settings));
-            label(g, (open ? "OPEN, closes in " : "opens in ") + Timers.time(m.left(now)), cx, y + 13, cw - 110,
-                open ? GREEN : GREY);
-            double total = open ? Timers.OPEN : m.period() - Timers.OPEN;
-            bar(g, cx, y + 23, cw - 110, 1 - m.left(now) / total, open ? GREEN : Theme.accent(settings));
-            button(g, Sounds.label(settings, m.key()), cx + cw - 106, y + 5, 66, () -> Sounds.next(settings, m.key()));
-            button(g, "Go", cx + cw - 36, y + 5, 36, () -> go(m.key()));
-        }
-    }
-
-    private void listRow(GuiGraphicsExtractor g, int y, String first, String second, int right, int colour) {
-        g.fill(cx, y, cx + cw, y + 22, ROW);
-        label(g, first, cx + 4, y + 3, cw - right - 6, colour);
-        label(g, second, cx + 4, y + 13, cw - right - 6, GREY);
-    }
-
-    private int listSize() {
-        return Math.max(1, (ph - 72) / 24);
-    }
-
-    private void mobs(GuiGraphicsExtractor g) {
-        label(g, "Lvl", cx + 8, py + 30, 26, GREY);
-        String style = settings.get("style", "");
-        button(g, style.isEmpty() ? "Any Style" : style, cx + 74, py + 26, 60, () -> {
-            int i = 0;
-            while (i < STYLES.length - 1 && !STYLES[i].equals(style)) i++;
-            settings.set("style", STYLES[(i + 1) % STYLES.length]);
-            page = 0;
-        });
-        List<String> rows = search.isEmpty()
-            ? guide.best(settings.number("level", 1), style)
-            : guide.mobs(Guide.key(search));
-        int from = paging(g, rows.size(), listSize());
-        for (int i = from; i < Math.min(rows.size(), from + listSize()); i++) {
-            String mob = rows.get(i);
-            int y = py + 46 + (i - from) * 24;
-            String xp = guide.xp(mob);
-            listRow(g, y, Guide.pretty(mob),
-                "Level " + guide.level(mob) + (xp.isEmpty() ? "" : ", " + xp + " XP") + ", " + guide.distance(mob),
-                40, Theme.text(settings));
-            button(g, "Go", cx + cw - 38, y + 3, 36, () -> go(mob));
-        }
-    }
-
-    private void npcs(GuiGraphicsExtractor g) {
-        List<String[]> rows = Guide.read("/npcs.txt").stream()
-            .filter(l -> l.toLowerCase().contains(search)).map(l -> l.split("\\|", -1)).toList();
-        int size = Math.max(1, (ph - 72) / 35);
-        int from = paging(g, rows.size(), size);
-        for (int i = from; i < Math.min(rows.size(), from + size); i++) {
-            String[] n = rows.get(i);
-            int y = py + 46 + (i - from) * 35;
-            g.fill(cx, y, cx + cw, y + 33, ROW);
-            label(g, n[0], cx + 4, y + 3, cw - 46, Theme.accent(settings));
-            label(g, "Where: " + n[1], cx + 4, y + 13, cw - 46, Theme.text(settings));
-            label(g, n[2], cx + 4, y + 23, cw - 46, GREY);
-            if (!n[3].isEmpty()) button(g, "Go", cx + cw - 38, y + 8, 36, () -> go(n[3]));
+            int x = cx + (i % 2) * (w + 4), y = top + (i / 2) * (h + 4);
+            boolean isOpen = m.open(now);
+            card(g, x, y, w, h);
+            Ui.item(g, Ui.icon(icons[i]), x + 4, y + 3);
+            label(g, m.name(), x + 24, y + 3, w - 28, white());
+            label(g, "P" + m.prestige() + (isOpen ? ", open" : ", opens in"), x + 24, y + 13, w - 28, isOpen ? GREEN : GREY);
+            right(g, Timers.time(m.left(now)), x + w - 5, y + 13, isOpen ? GREEN : accent());
+            double total = isOpen ? Timers.OPEN : m.period() - Timers.OPEN;
+            Ui.bar(g, x + 5, y + h - 23, w - 10, 3, 1 - m.left(now) / total, isOpen ? GREEN : accent());
+            button(g, "\u266a " + Sounds.label(settings, m.key()), x + 5, y + h - 17, w - 48, 14, false,
+                () -> Sounds.next(settings, m.key()));
+            button(g, "Go", x + w - 40, y + h - 17, 35, 14, false, () -> go(m.key()));
         }
     }
 
     private void blocks(GuiGraphicsExtractor g) {
+        int y0 = top + 20;
         if (search.isEmpty()) {
             List<String> names = Mines.blocks("");
-            int w = (cw - 8) / 3, perPage = Math.max(1, (ph - 72) / 16) * 3;
-            int from = paging(g, names.size(), perPage);
-            for (int i = from; i < Math.min(names.size(), from + perPage); i++) {
+            int w = (cw - 8) / 3, per = rows(y0, 22) * 3;
+            int from = paging(g, names.size(), per);
+            for (int i = from; i < Math.min(names.size(), from + per); i++) {
                 String block = names.get(i);
-                button(g, block, cx + (i - from) % 3 * (w + 4), py + 46 + (i - from) / 3 * 16, w, 14, false, () -> {
+                int x = cx + (i - from) % 3 * (w + 4), y = y0 + (i - from) / 3 * 22;
+                tile(g, x, y, w, 20, false, () -> {
                     search = block.toLowerCase(Locale.ROOT);
                     page = 0;
                     rebuildWidgets();
                 });
+                Ui.item(g, Ui.block(block), x + 3, y + 2);
+                label(g, block, x + 23, y + 6, w - 25, white());
             }
             return;
         }
         List<Mines.Mine> found = Mines.with(search);
-        if (found.isEmpty()) label(g, "No mine has that block.", cx, py + 50, cw, GREY);
-        int from = paging(g, found.size(), listSize());
-        for (int i = from; i < Math.min(found.size(), from + listSize()); i++) {
+        if (found.isEmpty()) label(g, "No mine has that block.", cx, y0 + 6, cw, GREY);
+        button(g, "< All Blocks", cx, py + ph - 18, 74, 14, false, () -> {
+            search = "";
+            page = 0;
+            rebuildWidgets();
+        });
+        int size = rows(y0, 28);
+        int from = paging(g, found.size(), size);
+        for (int i = from; i < Math.min(found.size(), from + size); i++) {
             Mines.Mine mine = found.get(i);
-            int y = py + 46 + (i - from) * 24;
-            String has = String.join(", ", mine.blocks().stream()
-                .filter(b -> b.toLowerCase(Locale.ROOT).contains(search)).toList());
-            g.fill(cx, y, cx + cw, y + 22, ROW);
-            label(g, mine.label(), cx + 4, y + 3, cw - 46, mine.unlocked() ? GREEN : GREY);
-            label(g, (mine.unlocked() ? "" : "Needs " + mine.needs() + ", ") + (int) mine.distance() + " blocks, " + has,
-                cx + 4, y + 13, cw - 46, Theme.text(settings));
-            button(g, "Go", cx + cw - 38, y + 3, 36, () -> {
+            int y = y0 + (i - from) * 28;
+            List<String> has = mine.blocks().stream().filter(b -> b.toLowerCase(Locale.ROOT).contains(search)).toList();
+            card(g, cx, y, cw, 26);
+            Ui.item(g, Ui.block(has.get(0)), cx + 5, y + 5);
+            label(g, mine.label(), cx + 26, y + 4, cw - 70, mine.unlocked() ? GREEN : white());
+            label(g, (mine.unlocked() ? "" : "Needs " + mine.needs() + ", ") + (int) mine.distance() + " blocks away, "
+                + String.join(", ", has), cx + 26, y + 15, cw - 70, GREY);
+            button(g, "Go", cx + cw - 40, y + 5, 35, () -> {
                 guide.goTo(mine.name(), mine.x(), mine.y(), mine.z());
                 onClose();
             });
         }
     }
 
-    private void places(GuiGraphicsExtractor g) {
-        button(g, "Mark Here", cx + cw - 66, py + 26, 66, () -> guide.mark(Guide.key(search)));
-        List<String> rows = guide.places(Guide.key(search));
-        int from = paging(g, rows.size(), listSize());
-        for (int i = from; i < Math.min(rows.size(), from + listSize()); i++) {
-            String place = rows.get(i);
-            int y = py + 46 + (i - from) * 24;
-            listRow(g, y, Guide.pretty(place), guide.distance(place), 66,
-                guide.favourite(place) ? Theme.accent(settings) : Theme.text(settings));
-            button(g, "\u2605", cx + cw - 60, y + 3, 20, 16, guide.favourite(place), () -> guide.toggleFavourite(place));
-            button(g, "Go", cx + cw - 38, y + 3, 36, () -> go(place));
+    private void remnants(GuiGraphicsExtractor g) {
+        card(g, cx, top, cw, 56);
+        Ui.item(g, Ui.block("Mutated Remnants"), cx + 6, top + 6);
+        label(g, "Mutated Remnant Spotter", cx + 28, top + 6, cw - 32, white());
+        label(g, "Sparkles on remnants you can already see.", cx + 28, top + 18, cw - 32, GREY);
+        label(g, "Never through walls: that is X-ray and bannable.", cx + 28, top + 30, cw - 32, GREY);
+        label(g, Remnants.target().isEmpty() ? "Not set up yet" : ElderHelper.remnants.count() + " in sight",
+            cx + 28, top + 42, cw - 32, Remnants.target().isEmpty() ? 0xFFFFB050 : GREEN);
+        toggle(g, "Sparkle On Remnants In Sight", cx, top + 60, cw, settings.on("remnant.show"),
+            () -> settings.toggle("remnant.show"));
+        toggle(g, "Show Count On Screen", cx, top + 80, cw, Hud.Box.REMNANTS.on(settings),
+            () -> Hud.Box.REMNANTS.flip(settings));
+        button(g, "Use Block I Look At", cx, top + 102, cw, Remnants::learn);
+        label(g, "Look at one remnant, open the menu, press the button.", cx, top + 124, cw, GREY);
+    }
+
+    // ---- explore ----
+
+    private void row(GuiGraphicsExtractor g, int y, ItemStack icon, String first, String second, int right, int colour) {
+        card(g, cx, y, cw, 24);
+        Ui.item(g, icon, cx + 5, y + 4);
+        label(g, first, cx + 26, y + 3, cw - right - 30, colour);
+        label(g, second, cx + 26, y + 13, cw - right - 30, GREY);
+    }
+
+    private void mobs(GuiGraphicsExtractor g) {
+        label(g, "Lvl", cx + 2, top + 4, 22, GREY);
+        String style = settings.get("style", "");
+        button(g, style.isEmpty() ? "Any Style" : style, cx + 60, top, 64, () -> {
+            int i = 0;
+            while (i < STYLES.length - 1 && !STYLES[i].equals(style)) i++;
+            settings.set("style", STYLES[(i + 1) % STYLES.length]);
+            page = 0;
+        });
+        List<String> list = search.isEmpty()
+            ? guide.best(settings.number("level", 1), style)
+            : guide.mobs(Guide.key(search));
+        int y0 = top + 20, size = rows(y0, 26);
+        int from = paging(g, list.size(), size);
+        for (int i = from; i < Math.min(list.size(), from + size); i++) {
+            String mob = list.get(i);
+            int y = y0 + (i - from) * 26;
+            String worth = guide.xp(mob);
+            ItemStack icon = Ui.icon(Guide.key(mob) + "_spawn_egg");
+            if (icon.isEmpty()) icon = Ui.icon("iron_sword");
+            row(g, y, icon, Guide.pretty(mob), "Level " + guide.level(mob) + (worth.isEmpty() ? "" : ", " + worth + " XP")
+                + ", " + guide.distance(mob), 44, white());
+            button(g, "Go", cx + cw - 40, y + 4, 35, () -> go(mob));
         }
     }
 
-    private void nextStep(GuiGraphicsExtractor g) {
-        label(g, "Prestige", cx, py + 30, 50, GREY);
-        boolean onScreen = "true".equals(settings.get("hud.steps", "false"));
-        button(g, onScreen ? "On Screen: On" : "On Screen: Off", cx + 86, py + 26, 88, 16, onScreen,
-            () -> settings.set("hud.steps", !onScreen));
-        button(g, "Skip Older", cx + 178, py + 26, 62, steps::skipOlder);
-        button(g, "Reset", cx + 244, py + 26, 40, steps::reset);
-        List<Steps.Step> open = steps.open();
-        if (open.isEmpty()) label(g, "All done for your prestige!", cx, py + 52, cw, GREEN);
-        int from = paging(g, open.size(), 4);
-        for (int i = from; i < Math.min(open.size(), from + 4); i++) {
-            Steps.Step s = open.get(i);
-            int y = py + 46 + (i - from) * 41;
-            g.fill(cx, y, cx + cw, y + 39, ROW);
-            List<String> lines = wrap((i + 1) + ". " + s.text(), cw - 50);
-            for (int n = 0; n < Math.min(3, lines.size()); n++) {
-                label(g, lines.get(n), cx + 4, y + 4 + n * 11, cw - 48, Theme.text(settings));
-            }
-            button(g, "Done", cx + cw - 40, y + 11, 38, () -> steps.done(s));
+    private void npcs(GuiGraphicsExtractor g) {
+        List<String[]> list = Guide.read("/npcs.txt").stream()
+            .filter(l -> l.toLowerCase(Locale.ROOT).contains(search)).map(l -> l.split("\\|", -1)).toList();
+        int y0 = top + 20, size = rows(y0, 37);
+        int from = paging(g, list.size(), size);
+        for (int i = from; i < Math.min(list.size(), from + size); i++) {
+            String[] n = list.get(i);
+            int y = y0 + (i - from) * 37;
+            card(g, cx, y, cw, 35);
+            Ui.item(g, Ui.icon("player_head"), cx + 5, y + 9);
+            label(g, n[0], cx + 26, y + 4, cw - 72, accent());
+            label(g, n[1], cx + 26, y + 14, cw - 72, white());
+            label(g, n[2], cx + 26, y + 24, cw - 72, GREY);
+            if (!n[3].isEmpty()) button(g, "Go", cx + cw - 40, y + 9, 35, () -> go(n[3]));
         }
     }
+
+    private void places(GuiGraphicsExtractor g) {
+        button(g, "Mark Here", cx + cw - 66, top, 66, () -> guide.mark(Guide.key(search)));
+        List<String> list = guide.places(Guide.key(search));
+        int y0 = top + 20, size = rows(y0, 26);
+        int from = paging(g, list.size(), size);
+        for (int i = from; i < Math.min(list.size(), from + size); i++) {
+            String place = list.get(i);
+            int y = y0 + (i - from) * 26;
+            row(g, y, Ui.icon(guide.favourite(place) ? "filled_map" : "compass"), Guide.pretty(place),
+                guide.distance(place), 66, guide.favourite(place) ? accent() : white());
+            button(g, "\u2605", cx + cw - 62, y + 4, 20, 16, guide.favourite(place), () -> guide.toggleFavourite(place));
+            button(g, "Go", cx + cw - 40, y + 4, 35, () -> go(place));
+        }
+    }
+
+    // ---- progress ----
 
     private void progress(GuiGraphicsExtractor g) {
-        label(g, "Prestige", cx, py + 30, 100, GREY);
-        label(g, "Rank (A To " + xp.letter(xp.ranks() - 1) + ")", cx, py + 50, 105, GREY);
-        label(g, "XP Done In Rank", cx, py + 70, 105, GREY);
-        label(g, "XP Per Block", cx, py + 90, 105, GREY);
-        boolean onScreen = "true".equals(settings.get("hud.xp", "false"));
-        button(g, onScreen ? "On Screen: On" : "On Screen: Off", cx + cw - 92, py + 26, 92, 16, onScreen,
-            () -> settings.set("hud.xp", !onScreen));
-        button(g, settings.on("xp.count") ? "Counting: On" : "Counting: Off", cx + cw - 92, py + 46, 92,
-            () -> settings.toggle("xp.count"));
-        button(g, "I Prestiged", cx + cw - 92, py + 66, 92, () -> {
-            xp.prestiged();
-            rebuildWidgets();
-        });
-        button(g, settings.on("xp.auto") ? "Auto: On" : "Auto: Off", cx + cw - 92, py + 86, 92,
-            () -> settings.toggle("xp.auto"));
-        label(g, ElderHelper.server.status(), cx, py + 106, cw - 124, GREY);
-        button(g, "Save Server Report", cx + cw - 120, py + 104, 120, () -> ElderHelper.server.dump());
-        int y = py + 122;
-        for (String line : xp.lines()) {
-            for (String part : wrap(line, cw - 4)) {
-                label(g, part, cx, y, cw, Theme.accent(settings));
-                y += 12;
-            }
-            y += 4;
-        }
-        label(g, "Estimate. Use /xpinfo to correct it.", cx, py + ph - 18, cw, GREY);
-    }
-
-    private void pickaxe(GuiGraphicsExtractor g) {
-        for (int i = 0; i < Builds.CATEGORIES.length; i++) {
-            int index = i;
-            button(g, Builds.CATEGORIES[i], cx + i * 62, py + 26, 60, 16, i == build, () -> build = index);
-        }
-        label(g, "Weight", cx + cw - 82, py + 30, 40, GREY);
-        label(g, "Turbo Upgrades", cx, py + 50, 84, GREY);
-        label(g, "Blocks/Sec", cx + 118, py + 50, 58, GREY);
-        boolean unlocked = settings.on("pick.unlocked");
-        button(g, unlocked ? "Unlocked Only" : "All Enchants", cx + 210, py + 46, cw - 210,
-            () -> settings.toggle("pick.unlocked"));
-
-        int limit = settings.number("pick.weight", 100);
-        int upgrades = settings.number("turbo.upgrades", 0), speed = settings.number("turbo.speed", 8);
-        // only search again when something changed
-        String key = build + " " + limit + " " + upgrades + " " + speed + " " + unlocked + " " + xp.prestige() + " " + xp.rank();
-        if (!key.equals(buildKey)) {
-            buildKey = key;
-            result = Builds.best(build, limit, upgrades, speed, unlocked ? xp : null);
-        }
-        int w = (cw - 4) / 2;
-        for (int i = 0; i < result.picked().size(); i++) {
-            Builds.Ench e = result.picked().get(i);
-            int x = cx + (i % 2) * (w + 4), y = py + 66 + (i / 2) * 26;
-            g.fill(x, y, x + w, y + 24, ROW);
-            label(g, e.name() + " (" + e.weight() + ")", x + 4, y + 3, w - 6, Theme.text(settings));
-            label(g, e.why(), x + 4, y + 14, w - 6, GREY);
-        }
-        String[] units = {"blocks", "XP", "shard score"};
-        label(g, "Weight " + result.weight() + "/" + limit + ", Turbo is " + Math.round(result.turboShare() * 100)
-            + "% of your hand blocks", cx, py + 174, cw, Theme.accent(settings));
-        label(g, "About " + String.format("%,d", Math.round(result.perHour())) + " " + units[build] + " per hour",
-            cx, py + 186, cw, Theme.accent(settings));
-        label(g, "Estimate with level 100 enchants and no mutations", cx, py + ph - 28, cw, GREY);
-        label(g, "Prestige and rank come from the Progress tab", cx, py + ph - 16, cw, GREY);
-    }
-
-    private boolean spotifySource() {
-        return "true".equals(settings.get("music.spotify", "false"));
-    }
-
-    private void music(GuiGraphicsExtractor g) {
-        boolean spotifyTab = spotifySource();
-        button(g, "My Files", cx, py + 26, 70, 16, !spotifyTab, () -> {
-            settings.set("music.spotify", false);
-            rebuildWidgets();
-        });
-        button(g, "Spotify", cx + 72, py + 26, 70, 16, spotifyTab, () -> {
-            settings.set("music.spotify", true);
-            page = 0;
-            rebuildWidgets();
-        });
-        boolean onScreen = "true".equals(settings.get("hud.music", "false"));
-        button(g, onScreen ? "On Screen: On" : "On Screen: Off", cx + cw - 90, py + 26, 90, 16, onScreen,
-            () -> settings.set("hud.music", !onScreen));
-        int volume = settings.number("music.volume", 60);
-
-        if (!spotifyTab) {
-            Music music = ElderHelper.music;
-            button(g, "<<", cx, py + 46, 26, music::previous);
-            button(g, music.playing() ? "Pause" : "Play", cx + 28, py + 46, 40, music::toggle);
-            button(g, ">>", cx + 70, py + 46, 26, music::next);
-            button(g, "Stop", cx + 98, py + 46, 32, music::stop);
-            button(g, "-", cx + 134, py + 46, 16, () -> settings.set("music.volume", Math.max(0, volume - 10)));
-            label(g, volume + "%", cx + 153, py + 50, 28, Theme.text(settings));
-            button(g, "+", cx + 182, py + 46, 16, () -> settings.set("music.volume", Math.min(100, volume + 10)));
-            button(g, "Folder", cx + cw - 44, py + 46, 44, music::openFolder);
-            button(g, settings.on("music.shuffle") ? "Shuffle: On" : "Shuffle: Off", cx, py + 64, 78,
-                () -> settings.toggle("music.shuffle"));
-            label(g, music.nowPlaying().isEmpty() ? "Nothing Playing" : "Playing: " + music.nowPlaying(),
-                cx + 82, py + 68, cw - 82, Theme.accent(settings));
-            List<String> songs = music.songs();
-            if (songs.isEmpty()) {
-                label(g, "Press Folder, drop in MP3, OGG or WAV files,", cx, py + 90, cw, Theme.text(settings));
-                label(g, "then open this tab again.", cx, py + 102, cw, Theme.text(settings));
-                return;
-            }
-            int size = Math.max(1, (ph - 108) / 18);
-            int from = paging(g, songs.size(), size);
-            for (int i = from; i < Math.min(songs.size(), from + size); i++) {
-                int index = i;
-                button(g, songs.get(i), cx, py + 84 + (i - from) * 18, cw, 16,
-                    songs.get(i).equals(music.current()), () -> music.play(index));
-            }
+        if (editing) {
+            label(g, "Correct anything that is wrong", cx, top + 4, cw - 60, GREY);
+            button(g, "Done", cx + cw - 50, top, 50, () -> {
+                editing = false;
+                rebuildWidgets();
+            });
+            String[] names = {"Prestige", "Rank", "XP In Rank", "XP Per Block"};
+            for (int i = 0; i < names.length; i++) label(g, names[i], cx + 2, top + 24 + i * 20, 86, white());
+            toggle(g, "Count My Blocks", cx, top + 102, cw, settings.on("xp.count"), () -> settings.toggle("xp.count"));
+            toggle(g, "Read From Server", cx, top + 122, cw, settings.on("xp.auto"), () -> settings.toggle("xp.auto"));
+            button(g, "I Prestiged", cx, top + 144, (cw - 4) / 2, () -> {
+                xp.prestiged();
+                rebuildWidgets();
+            });
+            button(g, "Save Server Report", cx + (cw - 4) / 2 + 4, top + 144, (cw - 4) / 2, () -> ElderHelper.server.dump());
             return;
         }
+        card(g, cx, top, cw, 38);
+        big(g, "P" + xp.prestige() + "-" + xp.letter(xp.rank()), cx + 8, top + 6, 2, accent());
+        int textX = cx + 22 + font.width("P40-W") * 2;
+        label(g, "Prestige " + xp.prestige() + ", rank " + xp.letter(xp.rank()) + " of " + xp.letter(xp.ranks() - 1),
+            textX, top + 8, cx + cw - textX - 4, white());
+        label(g, ElderHelper.server.status(), textX, top + 21, cx + cw - textX - 4, ElderHelper.server.liveXp() ? GREEN : GREY);
 
-        Spotify spotify = ElderHelper.spotify;
-        label(g, "Needs Spotify Premium. Make an app at developer.spotify.com", cx, py + 50, cw, GREY);
-        label(g, "and give it this Redirect URI, then paste its Client ID:", cx, py + 62, cw, GREY);
-        label(g, "Client ID", cx, py + 83, 58, GREY);
-        g.text(font, Spotify.REDIRECT, cx, py + 100, Theme.accent(settings), true);
-        button(g, "Copy Address", cx + cw - 80, py + 96, 80, spotify::copyRedirect);
-        button(g, spotify.connected() ? "Reconnect" : "Connect", cx, py + 116, 80, spotify::login);
-        button(g, "Log Out", cx + 84, py + 116, 60, spotify::logout);
-        label(g, spotify.status(), cx, py + 140, cw, Theme.text(settings));
-        if (!spotify.connected()) return;
-        label(g, spotify.nowPlaying().isEmpty() ? "Nothing Playing" : spotify.nowPlaying(), cx, py + 154, cw,
-            Theme.accent(settings));
-        button(g, "<<", cx, py + 170, 30, spotify::previous);
-        button(g, spotify.playing() ? "Pause" : "Play", cx + 32, py + 170, 44, spotify::toggle);
-        button(g, ">>", cx + 78, py + 170, 30, spotify::next);
-        button(g, "Vol -", cx + 114, py + 170, 36, () -> spotify.volume(-10));
-        button(g, "Vol +", cx + 152, py + 170, 36, () -> spotify.volume(10));
-    }
+        boolean last = xp.rank() >= xp.ranks() - 1;
+        goal(g, top + 42, "experience_bottle", last ? "Last rank reached" : "Next mine " + xp.letter(xp.rank() + 1),
+            last ? 1 : xp.done() / (double) Math.max(1, xp.needed(xp.rank())), xp.toNextRank());
+        long total = Math.max(1, xp.prestigeTotal());
+        goal(g, top + 88, "nether_star", xp.prestige() < 40 ? "Prestige " + (xp.prestige() + 1) : "Max prestige",
+            1 - xp.toPrestige() / (double) total, xp.toPrestige());
 
-    private void display(GuiGraphicsExtractor g) {
-        label(g, "Pick what stays on your screen, then move it.", cx, py + 28, cw, GREY);
-        int third = (cw - 8) / 3;
-        Hud.Box[] boxes = Hud.Box.values();
-        for (int i = 0; i < boxes.length; i++) {
-            Hud.Box box = boxes[i];
-            boolean on = box.on(settings);
-            button(g, box.title, cx + (i % 3) * (third + 4), py + 40 + (i / 3) * 18, third, 16, on,
-                () -> box.flip(settings));
-        }
         int w = (cw - 4) / 2;
-        button(g, "Open Display Studio (H)", cx, py + 112, cw, 16, false,
-            () -> Minecraft.getInstance().gui.setScreen(new HudEditor()));
-        int mode = Theme.pick(settings, "hud.timers.mode", 0, Hud.TIMER_MODES.length);
-        label(g, "Timer Box Shows:", cx, py + 134, 100, Theme.accent(settings));
-        button(g, Hud.TIMER_MODES[mode], cx + 104, py + 130, cw - 104,
-            () -> settings.set("hud.timers.mode", (mode + 1) % Hud.TIMER_MODES.length));
-        for (int i = 0; i < Timers.MINES.length; i++) {
-            Timers.Mine m = Timers.MINES[i];
-            boolean on = settings.on("hud.mine." + m.key());
-            button(g, m.name(), cx + (i % 2) * (w + 4), py + 148 + (i / 2) * 18, w, 16, on,
-                () -> settings.toggle("hud.mine." + m.key()));
-        }
-        label(g, settings.on("hud.visible") ? "J hides everything on screen" : "Screen display is hidden. Press J",
-            cx, py + ph - 16, cw, GREY);
+        toggle(g, "Show On Screen", cx, top + 134, w, Hud.Box.XP.on(settings), () -> Hud.Box.XP.flip(settings));
+        button(g, "Edit Or Fix", cx + w + 4, top + 134, w, 18, false, () -> {
+            editing = true;
+            rebuildWidgets();
+        });
+        label(g, "Estimate until the server shows it. /xpinfo corrects it.", cx, top + 158, cw, GREY);
     }
 
-    private void wiki(GuiGraphicsExtractor g) {
-        List<String[]> entries = Guide.read("/wiki.txt").stream().map(l -> l.split("\\|", -1)).toList();
-        if (category.isEmpty()) {
-            var names = new LinkedHashSet<String>();
-            entries.forEach(e -> names.add(e[0]));
-            int i = 0;
-            int w = (cw - 8) / 3;
-            for (String name : names) {
-                button(g, name, cx + (i % 3) * (w + 4), py + 28 + (i / 3) * 26, w, 22, false, () -> {
-                    category = name;
-                    page = 0;
-                });
-                i++;
-            }
-            return;
-        }
-        button(g, "< Back", cx + cw - 50, py + 24, 50, () -> {
-            category = "";
-            page = 0;
-        });
-        label(g, category, cx, py + 28, cw - 60, Theme.accent(settings));
-        List<String> lines = new ArrayList<>();
-        for (String[] e : entries) {
-            if (!e[0].equals(category)) continue;
-            for (String line : wrap("- " + e[1], cw - 4)) lines.add(line);
-            lines.add("");
-        }
-        int size = Math.max(1, (ph - 72) / 11);
-        int from = paging(g, lines.size(), size);
-        for (int i = from; i < Math.min(lines.size(), from + size); i++) {
-            label(g, lines.get(i), cx, py + 44 + (i - from) * 11, cw, Theme.text(settings));
-        }
+    private void goal(GuiGraphicsExtractor g, int y, String icon, String name, double part, long left) {
+        card(g, cx, y, cw, 42);
+        Ui.item(g, Ui.icon(icon), cx + 6, y + 5);
+        label(g, name, cx + 28, y + 5, cw - 70, white());
+        right(g, (int) (Math.max(0, Math.min(1, part)) * 100) + "%", cx + cw - 6, y + 5, accent());
+        label(g, xp.amount(left), cx + 28, y + 17, cw - 34, GREY);
+        Ui.bar(g, cx + 6, y + 31, cw - 12, 6, part, accent());
     }
 
     private void treasureTab(GuiGraphicsExtractor g) {
         int kind = treasure.selected();
-        int w = cw / Treasure.KINDS.length;
+        int w = (cw - 16) / Treasure.KINDS.length;
+        String[] icons = {"map", "filled_map", "chest", "dead_bush", "ender_chest"};
         for (int i = 0; i < Treasure.KINDS.length; i++) {
-            int index = i;
-            button(g, Treasure.KINDS[i][0], cx + i * w, py + 26, w - 2, 16, i == kind, () -> {
+            int index = i, x = cx + i * (w + 4);
+            tile(g, x, top, w, 38, i == kind, () -> {
                 settings.set("treasure.selected", index);
                 rebuildWidgets();
             });
+            Ui.item(g, Ui.icon(icons[i]), x + (w - 16) / 2, top + 3);
+            g.centeredText(font, font.plainSubstrByWidth(Treasure.KINDS[i][0], w - 2), x + w / 2, top + 21,
+                i == kind ? 0xFFFFFFFF : GREY);
+            Ui.bar(g, x + 5, top + 32, w - 10, 3, treasure.percent(i) / 100.0, accent());
         }
-        label(g, Treasure.KINDS[kind][0] + " Map: " + Treasure.KINDS[kind][1] + " Blocks", cx, py + 50, cw, GREY);
-        label(g, treasure.percent(kind) + "% Done", cx, py + 64, cw, Theme.accent(settings));
-        bar(g, cx, py + 78, cw, treasure.percent(kind) / 100.0, Theme.accent(settings));
-        label(g, treasure.need(kind) == 0 ? "Type how many blocks your map asks for"
-            : treasure.left(kind) + " blocks left to mine", cx, py + 90, cw, Theme.text(settings));
-        label(g, "Blocks Needed", cx, py + 112, 90, GREY);
-        label(g, "Blocks Mined", cx, py + 134, 90, GREY);
-        button(g, "Reset", cx + 158, py + 130, 44, () -> {
+        card(g, cx, top + 42, cw, 60);
+        big(g, treasure.percent(kind) + "%", cx + 8, top + 50, 2.5f, accent());
+        int textX = cx + 20 + (int) (font.width("100%") * 2.5f);
+        label(g, Treasure.KINDS[kind][0] + " Map", textX, top + 50, cx + cw - textX - 4, white());
+        label(g, treasure.need(kind) == 0 ? "Type its blocks below" : String.format(Locale.US, "%,d blocks left",
+            treasure.left(kind)), textX, top + 62, cx + cw - textX - 4, white());
+        label(g, "Usually " + Treasure.KINDS[kind][1], textX, top + 74, cx + cw - textX - 4, GREY);
+        Ui.bar(g, cx + 6, top + 90, cw - 12, 6, treasure.percent(kind) / 100.0, accent());
+
+        label(g, "Need", cx + 16, top + 112, 30, GREY);
+        label(g, "Mined", cx + 108, top + 112, 34, GREY);
+        button(g, "Reset", cx + 196, top + 108, 40, () -> {
             treasure.set(kind, treasure.need(kind), 0);
             rebuildWidgets();
         });
-        button(g, "Read My Maps", cx, py + 154, 100, () -> {
+        int half = (cw - 4) / 2;
+        toggle(g, "Count Blocks", cx, top + 128, half, settings.on("treasure.count"), () -> settings.toggle("treasure.count"));
+        toggle(g, "Show On Screen", cx + half + 4, top + 128, half, settings.on("hud.treasure"), treasure::toggleText);
+        int bw = kind == 4 ? half : cw;
+        button(g, "Read My Maps", cx, top + 150, bw, () -> {
             if (!treasure.readMaps(Minecraft.getInstance())) {
                 ElderHelper.say("No block count found on your maps. Type the numbers in.");
             }
             rebuildWidgets();
         });
-        button(g, settings.on("treasure.count") ? "Counting: On" : "Counting: Off", cx + 104, py + 154, 100,
-            () -> settings.toggle("treasure.count"));
         if (kind == 4) {
             String only = settings.get("treasure.block", "");
-            button(g, only.isEmpty() ? "Use Block I Look At" : "Only: " + only + " (Clear)", cx, py + 174, 204, () -> {
+            button(g, only.isEmpty() ? "Use Block I Look At" : "Only " + only + " (Clear)", cx + half + 4, top + 150, half, () -> {
                 Minecraft mc = Minecraft.getInstance();
                 if (!only.isEmpty()) settings.set("treasure.block", "");
                 else if (mc.level != null && mc.hitResult instanceof BlockHitResult hit
@@ -609,67 +593,348 @@ final class Menu extends Screen {
         }
     }
 
+    private void nextStep(GuiGraphicsExtractor g) {
+        label(g, "Prestige", cx + 2, top + 4, 46, GREY);
+        button(g, "Skip Older", cx + 84, top, 64, steps::skipOlder);
+        button(g, "Reset", cx + 152, top, 40, steps::reset);
+        button(g, "On Screen", cx + cw - 70, top, 70, 16, Hud.Box.STEPS.on(settings), () -> Hud.Box.STEPS.flip(settings));
+        List<Steps.Step> todo = steps.open();
+        if (todo.isEmpty()) label(g, "All done for your prestige!", cx, top + 26, cw, GREEN);
+        int y0 = top + 20, size = rows(y0, 40);
+        int from = paging(g, todo.size(), size);
+        for (int i = from; i < Math.min(todo.size(), from + size); i++) {
+            Steps.Step s = todo.get(i);
+            int y = y0 + (i - from) * 40;
+            card(g, cx, y, cw, 38);
+            big(g, String.valueOf(i + 1), cx + 7, y + 11, 1.5f, accent());
+            List<String> lines = wrap(s.text(), cw - 70);
+            for (int n = 0; n < Math.min(3, lines.size()); n++) {
+                label(g, lines.get(n), cx + 24, y + 4 + n * 11, cw - 68, white());
+            }
+            button(g, "\u2714", cx + cw - 30, y + 11, 25, () -> steps.done(s));
+        }
+    }
+
+    // ---- build ----
+
+    private void pickaxe(GuiGraphicsExtractor g) {
+        int w = (cw - 8) / 3;
+        String[] icons = {"emerald", "experience_bottle", "amethyst_shard"};
+        for (int i = 0; i < Builds.CATEGORIES.length; i++) {
+            int index = i, x = cx + i * (w + 4);
+            tile(g, x, top, w, 36, i == build, () -> {
+                build = index;
+                page = 0;
+            });
+            Ui.item(g, Ui.icon(icons[i]), x + (w - 16) / 2, top + 3);
+            g.centeredText(font, Builds.CATEGORIES[i], x + w / 2, top + 22, i == build ? 0xFFFFFFFF : GREY);
+        }
+        label(g, "Weight", cx + 2, top + 44, 38, GREY);
+        label(g, "Turbo", cx + 78, top + 44, 32, GREY);
+        label(g, "Blk/s", cx + 152, top + 44, 32, GREY);
+        boolean unlocked = settings.on("pick.unlocked");
+        button(g, unlocked ? "Unlocked" : "All", cx + 216, top + 40, cw - 216, () -> settings.toggle("pick.unlocked"));
+
+        int limit = settings.number("pick.weight", 100);
+        int upgrades = settings.number("turbo.upgrades", 0), speed = settings.number("turbo.speed", 8);
+        // only search again when something changed
+        String key = build + " " + limit + " " + upgrades + " " + speed + " " + unlocked + " " + xp.prestige() + " " + xp.rank();
+        if (!key.equals(buildKey)) {
+            buildKey = key;
+            result = Builds.best(build, limit, upgrades, speed, unlocked ? xp : null);
+        }
+        int half = (cw - 4) / 2, y0 = top + 60;
+        for (int i = 0; i < result.picked().size(); i++) {
+            Builds.Ench e = result.picked().get(i);
+            int x = cx + (i % 2) * (half + 4), y = y0 + (i / 2) * 26;
+            card(g, x, y, half, 24);
+            Ui.item(g, Ui.icon("enchanted_book"), x + 4, y + 4);
+            label(g, e.name(), x + 24, y + 3, half - 44, white());
+            right(g, String.valueOf(e.weight()), x + half - 5, y + 3, accent());
+            label(g, e.why(), x + 24, y + 13, half - 28, GREY);
+        }
+        String[] units = {"gem value", "XP", "shard score"};
+        int y = y0 + (result.picked().size() + 1) / 2 * 26 + 2;
+        label(g, "Weight " + result.weight() + "/" + limit + ", Turbo " + Math.round(result.turboShare() * 100)
+            + "% of hand blocks", cx, y, cw, accent());
+        label(g, "About " + String.format(Locale.US, "%,d", Math.round(result.perHour())) + " " + units[build]
+            + " an hour (estimate)", cx, y + 11, cw, GREY);
+    }
+
+    private static boolean matches(String filter, String kind) {
+        return switch (filter) {
+            case "Melee" -> kind.startsWith("Melee");
+            case "Ranged" -> kind.startsWith("Ranged");
+            case "Magic" -> kind.startsWith("Magic");
+            case "Armour" -> kind.equals("Plating") || kind.equals("Weave");
+            case "Potions" -> kind.equals("Potion");
+            case "Food" -> kind.startsWith("Food") || kind.startsWith("Healing");
+            case "Other" -> kind.equals("Material") || kind.equals("Single Use");
+            default -> true;
+        };
+    }
+
+    private static ItemStack kindIcon(String kind) {
+        return Ui.icon(switch (kind) {
+            case "Melee Weapon" -> "iron_sword";
+            case "Ranged Weapon" -> "bow";
+            case "Magic Weapon" -> "blaze_rod";
+            case "Plating" -> "iron_chestplate";
+            case "Weave" -> "string";
+            case "Potion" -> "potion";
+            case "Food with an Effect" -> "cooked_beef";
+            case "Healing Drink" -> "honey_bottle";
+            case "Single Use" -> "fire_charge";
+            default -> "crafting_table";
+        });
+    }
+
+    private static Recipe recipe(String name) {
+        return RECIPES.stream().filter(r -> r.name().equalsIgnoreCase(name)).findFirst().orElse(null);
+    }
+
     private void recipes(GuiGraphicsExtractor g) {
-        List<String> rows = Guide.read("/recipes.txt").stream().filter(r -> r.toLowerCase().contains(search)).toList();
-        int from = paging(g, rows.size(), listSize());
-        for (int i = from; i < Math.min(rows.size(), from + listSize()); i++) {
-            String row = rows.get(i);
-            int cut = row.indexOf('|');
-            listRow(g, py + 46 + (i - from) * 24, row.substring(0, cut), row.substring(cut + 1), 0, Theme.text(settings));
+        if (open != null) {
+            card(g, cx, top, cw, 30);
+            Ui.item(g, kindIcon(open.kind()), cx + 7, top + 7);
+            label(g, open.name(), cx + 28, top + 5, cw - 90, accent());
+            label(g, open.kind() + (open.level().isEmpty() ? "" : ", level " + open.level()), cx + 28, top + 17, cw - 90, GREY);
+            button(g, "Back", cx + cw - 46, top + 7, 40, () -> {
+                open = null;
+                rebuildWidgets();
+            });
+            label(g, "You need", cx + 2, top + 36, cw, GREY);
+            int step = Math.min(22, (py + ph - 6 - top - 48) / Math.max(1, open.materials().length));
+            for (int i = 0; i < open.materials().length; i++) {
+                String[] part = open.materials()[i].split(" ", 2);
+                int y = top + 47 + i * step;
+                Recipe inner = part.length > 1 ? recipe(part[1]) : null;
+                card(g, cx, y, cw, step - 2);
+                label(g, part[0] + " x", cx + 8, y + (step - 10) / 2, 30, accent());
+                label(g, part.length > 1 ? part[1] : "", cx + 40, y + (step - 10) / 2, cw - 110, white());
+                if (inner != null) button(g, "Recipe", cx + cw - 56, y + 1, 52, step - 4, false, () -> open = inner);
+            }
+            return;
+        }
+        int w = (cw - 14) / FILTERS.length;
+        for (int i = 0; i < FILTERS.length; i++) {
+            String f = FILTERS[i];
+            button(g, f, cx + i * (w + 2), top + 19, w, 14, f.equals(filter), () -> {
+                filter = f;
+                page = 0;
+            });
+        }
+        List<Recipe> list = RECIPES.stream().filter(r -> matches(filter, r.kind())
+            && (r.name() + " " + String.join(" ", r.materials())).toLowerCase(Locale.ROOT).contains(search)).toList();
+        int y0 = top + 37, half = (cw - 4) / 2, size = rows(y0, 28) * 2;
+        int from = paging(g, list.size(), size);
+        label(g, list.size() + " recipes", cx, py + ph - 14, 90, GREY);
+        for (int i = from; i < Math.min(list.size(), from + size); i++) {
+            Recipe r = list.get(i);
+            int x = cx + (i - from) % 2 * (half + 4), y = y0 + (i - from) / 2 * 28;
+            tile(g, x, y, half, 26, false, () -> {
+                open = r;
+                rebuildWidgets();
+            });
+            Ui.item(g, kindIcon(r.kind()), x + 4, y + 5);
+            label(g, r.name(), x + 24, y + 4, half - 28, white());
+            label(g, (r.level().isEmpty() ? "" : "Lv " + r.level() + ", ") + String.join(", ", r.materials()),
+                x + 24, y + 15, half - 28, GREY);
+        }
+    }
+
+    private void wiki(GuiGraphicsExtractor g) {
+        List<String[]> entries = Guide.read("/wiki.txt").stream().map(l -> l.split("\\|", -1)).toList();
+        if (category.isEmpty()) {
+            var names = new LinkedHashSet<String>();
+            entries.forEach(e -> names.add(e[0]));
+            int w = (cw - 8) / 3, h = Math.max(18, Math.min(30, (py + ph - 8 - top) / Math.max(1, (names.size() + 2) / 3) - 3));
+            int i = 0;
+            for (String name : names) {
+                int x = cx + (i % 3) * (w + 4), y = top + (i / 3) * (h + 3);
+                tile(g, x, y, w, h, false, () -> {
+                    category = name;
+                    page = 0;
+                });
+                Ui.item(g, Ui.icon("book"), x + 4, y + (h - 16) / 2);
+                label(g, name, x + 23, y + (h - 8) / 2, w - 25, white());
+                i++;
+            }
+            return;
+        }
+        button(g, "< Back", cx + cw - 50, top, 50, () -> {
+            category = "";
+            page = 0;
+        });
+        label(g, category, cx, top + 4, cw - 60, accent());
+        List<String> lines = new ArrayList<>();
+        for (String[] e : entries) {
+            if (!e[0].equals(category)) continue;
+            lines.addAll(wrap("- " + e[1], cw - 12));
+            lines.add("");
+        }
+        int y0 = top + 20, size = rows(y0 + 8, 11);
+        int from = paging(g, lines.size(), size);
+        card(g, cx, y0, cw, size * 11 + 6);
+        for (int i = from; i < Math.min(lines.size(), from + size); i++) {
+            label(g, lines.get(i), cx + 6, y0 + 4 + (i - from) * 11, cw - 8, white());
+        }
+    }
+
+    // ---- music ----
+
+    private boolean spotifySource() {
+        return "true".equals(settings.get("music.spotify", "false"));
+    }
+
+    private void music(GuiGraphicsExtractor g) {
+        boolean spotifyTab = spotifySource();
+        button(g, "My Files", cx, top, 70, 16, !spotifyTab, () -> {
+            settings.set("music.spotify", false);
+            rebuildWidgets();
+        });
+        button(g, "Spotify", cx + 72, top, 70, 16, spotifyTab, () -> {
+            settings.set("music.spotify", true);
+            page = 0;
+            rebuildWidgets();
+        });
+        boolean onScreen = "true".equals(settings.get("hud.music", "false"));
+        button(g, onScreen ? "On Screen: On" : "On Screen: Off", cx + cw - 90, top, 90, 16, onScreen,
+            () -> settings.set("hud.music", !onScreen));
+        int volume = settings.number("music.volume", 60);
+
+        if (!spotifyTab) {
+            Music music = ElderHelper.music;
+            button(g, "<<", cx, top + 20, 26, music::previous);
+            button(g, music.playing() ? "Pause" : "Play", cx + 28, top + 20, 40, music::toggle);
+            button(g, ">>", cx + 70, top + 20, 26, music::next);
+            button(g, "Stop", cx + 98, top + 20, 32, music::stop);
+            button(g, "-", cx + 134, top + 20, 16, () -> settings.set("music.volume", Math.max(0, volume - 10)));
+            label(g, volume + "%", cx + 153, top + 24, 28, Theme.text(settings));
+            button(g, "+", cx + 182, top + 20, 16, () -> settings.set("music.volume", Math.min(100, volume + 10)));
+            button(g, "Folder", cx + cw - 44, top + 20, 44, music::openFolder);
+            button(g, settings.on("music.shuffle") ? "Shuffle: On" : "Shuffle: Off", cx, top + 38, 78,
+                () -> settings.toggle("music.shuffle"));
+            label(g, music.nowPlaying().isEmpty() ? "Nothing Playing" : "Playing: " + music.nowPlaying(),
+                cx + 82, top + 42, cw - 82, Theme.accent(settings));
+            List<String> songs = music.songs();
+            if (songs.isEmpty()) {
+                label(g, "Press Folder, drop in MP3, OGG or WAV files,", cx, top + 64, cw, Theme.text(settings));
+                label(g, "then open this tab again.", cx, top + 76, cw, Theme.text(settings));
+                return;
+            }
+            int size = rows(top + 58, 18);
+            int from = paging(g, songs.size(), size);
+            for (int i = from; i < Math.min(songs.size(), from + size); i++) {
+                int index = i;
+                button(g, songs.get(i), cx, top + 58 + (i - from) * 18, cw, 16,
+                    songs.get(i).equals(music.current()), () -> music.play(index));
+            }
+            return;
+        }
+
+        Spotify spotify = ElderHelper.spotify;
+        label(g, "Needs Spotify Premium. Make an app at developer.spotify.com", cx, top + 19, cw, GREY);
+        label(g, "and give it this Redirect URI, then paste its Client ID:", cx, top + 27, cw, GREY);
+        label(g, "Client ID", cx, top + 41, 58, GREY);
+        g.text(font, Spotify.REDIRECT, cx, top + 59, Theme.accent(settings), true);
+        button(g, "Copy Address", cx + cw - 80, top + 55, 80, spotify::copyRedirect);
+        button(g, spotify.connected() ? "Reconnect" : "Connect", cx, top + 74, 80, spotify::login);
+        button(g, "Log Out", cx + 84, top + 74, 60, spotify::logout);
+        label(g, spotify.status(), cx, top + 94, cw, Theme.text(settings));
+        if (!spotify.connected()) return;
+        label(g, spotify.nowPlaying().isEmpty() ? "Nothing Playing" : spotify.nowPlaying(), cx, top + 108, cw,
+            Theme.accent(settings));
+        button(g, "<<", cx, top + 124, 30, spotify::previous);
+        button(g, spotify.playing() ? "Pause" : "Play", cx + 32, top + 124, 44, spotify::toggle);
+        button(g, ">>", cx + 78, top + 124, 30, spotify::next);
+        button(g, "Vol -", cx + 114, top + 124, 36, () -> spotify.volume(-10));
+        button(g, "Vol +", cx + 152, top + 124, 36, () -> spotify.volume(10));
+    }
+
+    // ---- settings ----
+
+    private void screen(GuiGraphicsExtractor g) {
+        button(g, "Open Display Studio (H)", cx, top, cw, 18, true,
+            () -> Minecraft.getInstance().gui.setScreen(new HudEditor()));
+        int w = (cw - 8) / 3;
+        Hud.Box[] boxes = Hud.Box.values();
+        for (int i = 0; i < boxes.length; i++) {
+            Hud.Box box = boxes[i];
+            int x = cx + (i % 3) * (w + 4), y = top + 22 + (i / 3) * 30;
+            boolean on = box.on(settings);
+            tile(g, x, y, w, 27, on, () -> box.flip(settings));
+            Ui.item(g, new ItemStack(box.icon()), x + 3, y + 5);
+            label(g, box.title, x + 22, y + 4, w - 24, on ? white() : GREY);
+            Ui.toggle(g, x + w - 22, y + 14, on, accent());
+        }
+        int y = top + 22 + (boxes.length + 2) / 3 * 30 + 2;
+        int mode = Theme.pick(settings, "hud.timers.mode", 0, Hud.TIMER_MODES.length);
+        button(g, "Timer Box Shows: " + Hud.TIMER_MODES[mode], cx, y, cw,
+            () -> settings.set("hud.timers.mode", (mode + 1) % Hud.TIMER_MODES.length));
+        for (int i = 0; i < Timers.MINES.length && y + 36 + i / 3 * 16 <= py + ph - 4; i++) {
+            Timers.Mine m = Timers.MINES[i];
+            boolean on = settings.on("hud.mine." + m.key());
+            button(g, m.name(), cx + (i % 3) * (w + 4), y + 20 + (i / 3) * 16, w, 14, on,
+                () -> settings.toggle("hud.mine." + m.key()));
         }
     }
 
     private void cycle(GuiGraphicsExtractor g, int slot, String name, String[] values, String key, int fallback) {
         int now = Theme.pick(settings, key, fallback, values.length);
-        setting(g, slot, name + ": " + values[now], () -> settings.set(key, (now + 1) % values.length));
+        setting(g, slot, name, values[now], () -> settings.set(key, (now + 1) % values.length));
     }
 
     private void flip(GuiGraphicsExtractor g, int slot, String name, String key) {
-        setting(g, slot, name + ": " + (settings.on(key) ? "On" : "Off"), () -> settings.toggle(key));
-    }
-
-    private void setting(GuiGraphicsExtractor g, int slot, String text, Runnable action) {
         int w = (cw - 4) / 2;
-        button(g, text, cx + (slot % 2) * (w + 4), py + 28 + (slot / 2) * 22, w, 18, false, action);
+        toggle(g, name, cx + (slot % 2) * (w + 4), top + (slot / 2) * 22, w, settings.on(key), () -> settings.toggle(key));
     }
 
-    private void settingsTab(GuiGraphicsExtractor g) {
+    private void setting(GuiGraphicsExtractor g, int slot, String name, String value, Runnable action) {
+        int w = (cw - 4) / 2, x = cx + (slot % 2) * (w + 4), y = top + (slot / 2) * 22;
+        tile(g, x, y, w, 18, false, action);
+        label(g, name, x + 6, y + 5, w / 2, GREY);
+        right(g, value, x + w - 6, y + 5, accent());
+    }
+
+    private void look(GuiGraphicsExtractor g) {
         cycle(g, 0, "Accent", Theme.ACCENT_NAMES, "accent", 0);
         cycle(g, 1, "Background", Theme.BACK_NAMES, "background", 0);
         cycle(g, 2, "Text", Theme.TEXT_NAMES, "text", 0);
         int opacity = Theme.pick(settings, "opacity", 2, Theme.OPACITY.length);
-        setting(g, 3, "Opacity: " + Theme.OPACITY[opacity] + "%",
+        setting(g, 3, "Opacity", Theme.OPACITY[opacity] + "%",
             () -> settings.set("opacity", (opacity + 1) % Theme.OPACITY.length));
         cycle(g, 4, "Trail", Theme.TRAIL_NAMES, "trail.color", 0);
         cycle(g, 5, "Smoke Size", Theme.SIZE_NAMES, "trail.size", 1);
         flip(g, 6, "Smoke Trail", "trail");
-        flip(g, 7, "Map Text", "hud.treasure");
-        setting(g, 8, "Move Screen Display", () -> Minecraft.getInstance().gui.setScreen(new HudEditor()));
-        flip(g, 9, "Screen Display", "hud.visible");
-        flip(g, 10, "Mine Alerts", "alerts");
-        int warn = settings.number("warn.minutes", 5);
-        setting(g, 11, "Warn: " + warn + " Min Before",
-            () -> settings.set("warn.minutes", warn == 1 ? 3 : warn == 3 ? 5 : warn == 5 ? 10 : warn == 10 ? 15 : 1));
-        flip(g, 12, "Action Bar %", "treasure.actionbar");
-        setting(g, 13, "Reset Look", () -> {
+        flip(g, 7, "Screen Display", "hud.visible");
+        button(g, "Reset Look", cx, top + 92, cw, () -> {
             for (String key : new String[] {"accent", "background", "text", "opacity", "trail.color", "trail.size",
                 "hud.size"}) settings.remove(key);
-            for (Hud.Box box : Hud.Box.values()) {
-                for (String part : new String[] {".x", ".y", ".scale"}) settings.remove("hud." + box.key + part);
-            }
+            for (Hud.Box box : Hud.Box.values()) box.reset(settings);
         });
+        label(g, "Keys can be changed in Options, Controls.", cx, top + 114, cw, GREY);
+    }
+
+    private void alerts(GuiGraphicsExtractor g) {
+        flip(g, 0, "Mine Alerts", "alerts");
+        int warn = settings.number("warn.minutes", 5);
+        setting(g, 1, "Warn", warn + " min before",
+            () -> settings.set("warn.minutes", warn == 1 ? 3 : warn == 3 ? 5 : warn == 5 ? 10 : warn == 10 ? 15 : 1));
         int sound = Theme.pick(settings, "sound.default", 0, Sounds.NAMES.length);
-        setting(g, 14, "Ping: " + Sounds.NAMES[sound], () -> {
+        setting(g, 2, "Ping", Sounds.NAMES[sound], () -> {
             settings.set("sound.default", (sound + 1) % Sounds.NAMES.length);
             Sounds.ping(settings, "");
         });
         int volume = settings.number("sound.volume", 100);
-        setting(g, 15, "Volume: " + volume + "%", () -> {
+        setting(g, 3, "Volume", volume + "%", () -> {
             settings.set("sound.volume", volume >= 100 ? 25 : volume + 25);
             Sounds.ping(settings, "");
         });
-        label(g, "Sound ID", cx, py + 210, 66, GREY);
-        label(g, "Keys: Options, Controls", cx, py + ph - 14, cw, GREY);
+        flip(g, 4, "Map Text", "hud.treasure");
+        flip(g, 5, "Action Bar %", "treasure.actionbar");
+        label(g, "Custom sound, picked with Ping: Custom", cx, top + 88, cw, GREY);
+        label(g, "Sound ID", cx + 2, top + 104, 48, white());
     }
 
     @Override

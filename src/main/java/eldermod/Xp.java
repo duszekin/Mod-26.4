@@ -82,6 +82,13 @@ final class Xp {
         return left;
     }
 
+    /** Every rank of this prestige added up. */
+    long prestigeTotal() {
+        long all = 0;
+        for (int r = 0; r < ranks(); r++) all += needed(r);
+        return all;
+    }
+
     void fromServer(int done, int need) {
         if (done != done()) setDone(done);
         if (need != settings.number("xp.need", 0) || settings.number("xp.need.rank", -1) != prestige() * 100 + rank()) {
@@ -117,7 +124,7 @@ final class Xp {
         settings.set("xp.done", Math.min(done, needed(rank)));
     }
 
-    private String amount(long xp) {
+    String amount(long xp) {
         long blocks = (xp + perBlock() - 1) / perBlock();
         long minutes = Math.round(blocks * 0.6 / 60);
         return String.format(Locale.US, "%,d XP = %,d blocks, about ", xp, blocks)

@@ -1,46 +1,180 @@
-Simple Forging Steel|1 Simple Crafter's Steel, 1 Carbonite
-Simple Fletching Steel|1 Simple Crafter's Steel, 1 Sinew
-Simple Mending Steel|1 Simple Crafter's Steel, 1 Arcanite
-Advanced Forging Steel|1 Advanced Crafter's Steel, 3 Carbonite
-Advanced Fletching Steel|1 Advanced Crafter's Steel, 3 Sinew
-Advanced Mending Steel|1 Advanced Crafter's Steel, 3 Arcanite
-Bogged Hatchet|1 Primitive Metal, 2 Swamp Mulch
-Lynx Claws|2 Primitive Metal, 1 Lynx Pelt, 4 Feral Claw
-Raider Sword|2 Primitive Metal, 1 Raider's Metal
-Crumbled Blade|1 Simple Forging Steel, 2 Burial Remains
-Talon Sickle|3 Simple Forging Steel, 1 Desert Talon
-Bogwoven Blade|1 Simple Forging Steel, 1 Bogged Hatchet, 2 Living Bark, 4 Entangled Roots, 8 Swamp Mulch
-Curled Branch|1 Simple Forging Steel, 1 Deadwood Branch, 3 Entangled Roots
-Alchemist's Sword|2 Advanced Forging Steel, 1 Witch's Compound
-Basalt Basher|1 Advanced Forging Steel, 1 Condensed Basalt
-Deathsworn Longsword|2 Advanced Forging Steel, 1 Chewed Bones
-Charred Sword|2 Advanced Forging Steel, 3 Bone Ash
-Subterran Sandsword|2 Advanced Forging Steel, 3 Sand Scales, 2 Desert Talon
-Emberstone Blade|2 Advanced Forging Steel, 1 Igneous Shell, 1 Condensed Basalt, 30 Molten Chitin
-Brittlebone Longsword|1 Advanced Forging Steel, 2 Charred Bone, 1 Crushed Bones, 1 Chewed Bones
-Bonetooth Blade|2 Advanced Forging Steel, 1 Muddy Fang, 2 Thrasher Husk, 1 Wyrm Tooth, 1 Chewed Bones
-Obsidian Sword|2 Advanced Forging Steel, 1 Obsidian Scraps
-Vile Tipped Dagger|2 Advanced Forging Steel, 1 Verdant Ectoplasm, 2 Gnarled Tendon, 1 Broodmother Mandible
-Volcanic Blade|1 Emberstone Blade, 1 Molten Gland, 30 Volcanic Bile
-Sword of the Ancients|8 Advanced Forging Steel, 1 Ancient Sword Fragment, 1 Sunken Weapon Fragment
-Volatility|3 Advanced Forging Steel, 1 Cursed Brooch
-Radiant Saber|4 Advanced Forging Steel, 1 Radiant Ectoplasm
-Magma Claws|4 Advanced Forging Steel, 1 Magmasaur Scales, 1 Molten Gland, 30 Bone Ash
-Enchanted Bow|1 Primitive Metal, 1 Enchanted Stone, 1 Simple Bow String
-Compound Bow|1 Primitive Metal, 2 Trampled Branch, 1 Simple Bow String
-Myre Bow|1 Primitive Metal, 2 Driftwood, 1 Simple Bow String
-Fossilized Crossbow|1 Simple Fletching Steel, 1 Burial Remains, 1 Advanced Bow String
-Heavy Bow|1 Simple Fletching Steel, 1 Raider's Metal, 1 Advanced Bow String
-Iron Bow|2 Simple Fletching Steel, 1 Advanced Bow String
-Waterlogged Bow|2 Simple Fletching Steel, 2 Waves Rod, 1 Advanced Bow String
-Boneclaw Crossbow|1 Simple Fletching Steel, 1 Desert Talon, 4 Feral Claw, 1 Advanced Bow String
-Swift Shot Bow|2 Simple Fletching Steel, 1 Vulture Feather, 1 Advanced Bow String
-Windseeker Bow|2 Simple Fletching Steel, 2 Breeze Rod, 1 Advanced Bow String
-Deadwood Crossbow|1 Simple Fletching Steel, 1 Deadwood Branch, 1 Advanced Bow String
-Bogwood Bow|1 Simple Fletching Steel, 1 Myre Bow, 2 Entangled Roots, 10 Swamp Mulch, 1 Simple Bow String
-Firestarter Bow|2 Simple Fletching Steel, 2 Blaze Rod, 1 Advanced Bow String
-Elementalist's Bow|3 Advanced Fletching Steel, 1 Waterlogged Bow, 1 Windseeker Bow, 1 Firestarter Bow, 1 White Pearl, 1 Vulture Feather, 1 Everlasting Flame
-Wicker Bow|1 Advanced Fletching Steel, 1 Swift Shot Bow, 4 Living Bark, 10 Entangled Roots, 1 Artisan Bow String
-Charred Ballista|2 Advanced Fletching Steel, 1 Illager Ballista, 20 Bone Ash, 2 Charred Bone, 1 Artisan Bow String
-Emberwind Bow|1 Advanced Fletching Steel, 2 Searing Gel, 5 Bone Ash, 1 Advanced Bow String
-Ghostfire Cannon|1 Deck Hand's Cannon, 1 Glowing Ectoplasm, 1 Ghostly Gunpowder
+Wicker Bow|1 Advanced Fletching Steel, 1 Swift Shot Bow, 4 Living Bark, 10 Entangled Roots, 1 Artisan Bow String|Ranged Weapon|90
+Golden Plating|1 Basic Thread, 2 Golden Scraps|Plating|30
+Reinforced Leather|1 Basic Thread, 2 Saddle Leather|Plating|30
+Sapphire Gemplate|1 Basic Thread, 2 Uncut Sapphire|Plating|30
+Chainmail Plating|1 Advanced Thread, 2 Chainmail Scraps|Plating|50
+Studded Leather|1 Advanced Thread, 2 Crocodile Scute|Plating|50
+Topaz Gemplate|1 Advanced Thread, 2 Uncut Topaz|Plating|50
+Diamond Gemplate|1 Advanced Thread, 2 Uncut Diamond|Plating|70
+Dire Leather|1 Advanced Thread, 2 Dire Hide|Plating|70
+Iron Plating|1 Advanced Thread, 2 Iron Scraps|Plating|70
+Emerald Gemplate|1 Artisan Thread, 2 Uncut Emerald|Plating|90
+Netherite Plating|1 Artisan Thread, 2 Netherite Scraps|Plating|90
+Scaled Leather|1 Artisan Thread, 2 Sand Scales|Plating|90
+Obsidian Plating|1 Artisan Thread, 2 Obsidian Scraps|Plating|110
+Radiant Leather|1 Artisan Thread, 2 Radiant Hide|Plating|110
+Ruby Gemplate|1 Artisan Thread, 2 Uncut Ruby|Plating|110
+Black Fur Weave|1 Basic Thread, 1 Black Fur|Weave|5
+Raider Weave|1 Basic Thread, 1 Raider Fabric|Weave|10
+Grizzly Fur Weave|1 Basic Thread, 1 Grizzly Fur|Weave|15
+Imbued Weave|1 Basic Thread, 1 Enchanted Stone|Weave|15
+Slimestone Weave|1 Basic Thread, 1 Enchanted Stone, 1 Sticky Gel|Weave|15
+Lynxhide Weave|1 Basic Thread, 1 Lynx Pelt|Weave|30
+Gemcrust Weave|1 Advanced Thread, 1 Encrusted Husk|Weave|40
+Sailors Weave|1 Basic Thread, 1 Pirate Sash|Weave|40
+Warband Weave|1 Advanced Thread, 1 Embroidered Fabric, 1 Ravager Fur|Weave|40
+Barksewn Weave|1 Advanced Thread, 1 Living Bark|Weave|50
+Spellcaster Weave|1 Advanced Thread, 1 Torn Garb|Weave|50
+Basilisk Weave|1 Advanced Thread, 1 Basilisk Skin|Weave|60
+Bejewelled Weave|1 Advanced Thread, 1 Bejewelled Husk|Weave|60
+Brimstone Weave|1 Advanced Thread, 1 Slimestone Weave, 1 Searing Gel|Weave|70
+Huskwalker Weave|1 Advanced Thread, 2 Thrasher Husk|Weave|70
+Elementalists Weave|1 Advanced Thread, 1 Spellcaster Weave, 1 Waves Rod, 1 Breeze Rod, 1 Blaze Rod|Weave|80
+Spectral Weave|1 Artisan Thread, 1 Spectral Cloth|Weave|80
+Charred Weave|1 Artisan Thread, 1 Charred Bone, 1 Searing Gel|Weave|85
+Necrotooth Weave|1 Artisan Thread, 1 Spectral Cloth, 1 Chewed Bones, 10 Burial Remains|Weave|85
+Invocation Weave|1 Artisan Thread, 1 Caster's Silk|Weave|90
+Ancient Weave|1 Grandmaster Thread, 1 Ancient Ceremonial Fabric, 100 Lotus Petal|Weave|100
+Animated Weave|300 Animated Ether, 1 Artisan Thread|Weave|100
+Captain's Weave|1 Artisan Thread, 1 Captain's Lace|Weave|100
+Cursed Weave|1 Artisan Thread, 1 Caster's Silk, 1 Imbued Shard|Weave|100
+Nightmaric Weave|1 Artisan Thread, 2 Chewed Bones|Weave|100
+Magmatic Weave|1 Grandmaster Thread, 1 Magmasaur Scales|Weave|120
+Titanskin Weave|1 Grandmaster Thread, 1 Devourer Husk|Weave|120
+Cleansing Potion|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Bezoar|Potion|
+Concentrated Archery Potion|1 Concentrated Potion of Ranged Strength, 1 Concentrated Potion of Ranged Pierce Rating, 1 Potion Tonic|Potion|
+Concentrated Guardian Potion|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Shell Plate|Potion|
+Concentrated Potion of Defense|1 Concentrated Potion of Melee Defense, 1 Concentrated Potion of Ranged Defense, 1 Concentrated Potion of Magic Defense, 1 Potion Tonic|Potion|
+Concentrated Potion of Magic Defense|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Horn Splinter|Potion|
+Concentrated Potion of Magic Frenzy|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Nightshade|Potion|
+Concentrated Potion of Magic Pierce Rating|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Star Flower|Potion|
+Concentrated Potion of Magic Strength|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Glow Gland|Potion|
+Concentrated Potion of Melee Defense|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Thick Bone|Potion|
+Concentrated Potion of Melee Frenzy|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Feral Heart|Potion|
+Concentrated Potion of Melee Pierce Rating|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Serrated Fang|Potion|
+Concentrated Potion of Melee Strength|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Feral Blood|Potion|
+Concentrated Potion of Ranged Defense|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Shed Scale|Potion|
+Concentrated Potion of Ranged Frenzy|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Tail Feather|Potion|
+Concentrated Potion of Ranged Pierce Rating|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Hooked Beak|Potion|
+Concentrated Potion of Ranged Strength|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Wing Tendon|Potion|
+Concentrated Potion of Venom|1 Glass Bottle, 1 Concentrated Brewing Reagent, 2 Rancid Saliva|Potion|
+Concentrated Sorcerer Potion|1 Concentrated Potion of Magic Strength, 1 Concentrated Potion of Magic Pierce Rating, 1 Potion Tonic|Potion|
+Concentrated Warrior Potion|1 Concentrated Potion of Melee Strength, 1 Concentrated Potion of Melee Pierce Rating, 1 Potion Tonic|Potion|
+Crude Archery Potion|1 Crude Potion of Ranged Strength, 1 Crude Potion of Ranged Pierce Rating, 1 Potion Tonic|Potion|
+Bogged Hatchet|1 Primitive Metal, 2 Swamp Mulch|Melee Weapon|35
+Lynx Claws|2 Primitive Metal, 1 Lynx Pelt, 4 Feral Claw|Melee Weapon|45
+Raider Sword|2 Primitive Metal, 1 Raider's Metal|Melee Weapon|50
+Crumbled Blade|1 Simple Forging Steel, 2 Burial Remains|Melee Weapon|55
+Talon Sickle|3 Simple Forging Steel, 1 Desert Talon|Melee Weapon|65
+Bogwoven Blade|1 Simple Forging Steel, 1 Bogged Hatchet, 2 Living Bark, 4 Entangled Roots, 8 Swamp Mulch|Melee Weapon|75
+Curled Branch|1 Simple Forging Steel, 1 Deadwood Branch, 3 Entangled Roots|Melee Weapon|75
+Alchemist's Sword|2 Advanced Forging Steel, 1 Witch's Compound|Melee Weapon|80
+Basalt Basher|1 Advanced Forging Steel, 1 Condensed Basalt|Melee Weapon|85
+Deathsworn Longsword|2 Advanced Forging Steel, 1 Chewed Bones|Melee Weapon|90
+Charred Sword|2 Advanced Forging Steel, 3 Bone Ash|Melee Weapon|95
+Subterran Sandsword|2 Advanced Forging Steel, 3 Sand Scales, 2 Desert Talon|Melee Weapon|100
+Emberstone Blade|2 Advanced Forging Steel, 1 Igneous Shell, 1 Condensed Basalt, 30 Molten Chitin|Melee Weapon|105
+Brittlebone Longsword|1 Advanced Forging Steel, 2 Charred Bone, 1 Crushed Bones, 1 Chewed Bones|Melee Weapon|110
+Bonetooth Blade|2 Advanced Forging Steel, 1 Muddy Fang, 2 Thrasher Husk, 1 Wyrm Tooth, 1 Chewed Bones|Melee Weapon|115
+Obsidian Sword|2 Advanced Forging Steel, 1 Obsidian Scraps|Melee Weapon|115
+Vile Tipped Dagger|2 Advanced Forging Steel, 1 Verdant Ectoplasm, 2 Gnarled Tendon, 1 Broodmother Mandible|Melee Weapon|115
+Volcanic Blade|1 Emberstone Blade, 1 Molten Gland, 30 Volcanic Bile|Melee Weapon|115
+Sword of the Ancients|8 Advanced Forging Steel, 1 Ancient Sword Fragment, 1 Sunken Weapon Fragment|Melee Weapon|120
+Volatility|3 Advanced Forging Steel, 1 Cursed Brooch|Melee Weapon|120
+Radiant Saber|4 Advanced Forging Steel, 1 Radiant Ectoplasm|Melee Weapon|125
+Magma Claws|4 Advanced Forging Steel, 1 Magmasaur Scales, 1 Molten Gland, 30 Bone Ash|Melee Weapon|130
+Enchanted Bow|1 Primitive Metal, 1 Enchanted Stone, 1 Simple Bow String|Ranged Weapon|25
+Compound Bow|1 Primitive Metal, 2 Trampled Branch, 1 Simple Bow String|Ranged Weapon|30
+Myre Bow|1 Primitive Metal, 2 Driftwood, 1 Simple Bow String|Ranged Weapon|35
+Fossilized Crossbow|1 Simple Fletching Steel, 1 Burial Remains, 1 Advanced Bow String|Ranged Weapon|45
+Heavy Bow|1 Simple Fletching Steel, 1 Raider's Metal, 1 Advanced Bow String|Ranged Weapon|45
+Iron Bow|2 Simple Fletching Steel, 1 Advanced Bow String|Ranged Weapon|50
+Waterlogged Bow|2 Simple Fletching Steel, 2 Waves Rod, 1 Advanced Bow String|Ranged Weapon|55
+Boneclaw Crossbow|1 Simple Fletching Steel, 1 Desert Talon, 4 Feral Claw, 1 Advanced Bow String|Ranged Weapon|65
+Swift Shot Bow|2 Simple Fletching Steel, 1 Vulture Feather, 1 Advanced Bow String|Ranged Weapon|65
+Windseeker Bow|2 Simple Fletching Steel, 2 Breeze Rod, 1 Advanced Bow String|Ranged Weapon|70
+Deadwood Crossbow|1 Simple Fletching Steel, 1 Deadwood Branch, 1 Advanced Bow String|Ranged Weapon|75
+Bogwood Bow|1 Simple Fletching Steel, 1 Myre Bow, 2 Entangled Roots, 10 Swamp Mulch, 1 Simple Bow String|Ranged Weapon|80
+Firestarter Bow|2 Simple Fletching Steel, 2 Blaze Rod, 1 Advanced Bow String|Ranged Weapon|80
+Elementalist's Bow|3 Advanced Fletching Steel, 1 Waterlogged Bow, 1 Windseeker Bow, 1 Firestarter Bow, 1 White Pearl, 1 Vulture Feather, 1 Everlasting Flame|Ranged Weapon|85
+Charred Ballista|2 Advanced Fletching Steel, 1 Illager Ballista, 20 Bone Ash, 2 Charred Bone, 1 Artisan Bow String|Ranged Weapon|95
+Emberwind Bow|1 Advanced Fletching Steel, 2 Searing Gel, 5 Bone Ash, 1 Advanced Bow String|Ranged Weapon|95
+Ghostfire Cannon|1 Deck Hand's Cannon, 1 Glowing Ectoplasm, 1 Ghostly Gunpowder|Ranged Weapon|105
+Phantom Bow|3 Advanced Fletching Steel, 4 Chewed Bones, 2 Page of Evocation, 1 Cursed Brooch, 1 Artisan Bow String|Ranged Weapon|110
+Swampwalker Bow|3 Advanced Fletching Steel, 1 Verdant Ectoplasm, 2 Gnarled Tendon, 1 Muddy Fang, 1 Artisan Bow String|Ranged Weapon|110
+Obsidian Crossbow|2 Advanced Fletching Steel, 2 Obsidian Scraps, 1 Advanced Bow String|Ranged Weapon|115
+Bow of the Ancients|7 Advanced Fletching Steel, 1 Sunken Weapon Fragment, 1 Ancient Bow Fragment, 1 Artisan Bow String|Ranged Weapon|120
+Nightmare Ballista|10 Advanced Fletching Steel, 1 Illager Ballista, 4 Nightmare Wisp, 2 Broodmother Mandible, 1 Radiant Ectoplasm, 2 Artisan Bow String|Ranged Weapon|130
+Myre Twig|1 Driftwood, 4 Swamp Mulch|Magic Weapon|35
+Splashdown Staff|2 Simple Mending Steel, 1 Myre Twig, 1 Waves Rod|Magic Weapon|50
+Cursed Flask|1 Simple Mending Steel, 1 Glass Bottle, 1 Witch's Compound|Magic Weapon|60
+Windrunner Staff|3 Simple Mending Steel, 1 Sorcerer's Wand, 1 Breeze Rod, 1 Vulture Feather, 10 Burial Remains|Magic Weapon|70
+Explosive Flask|1 Cursed Flask, 1 Advanced Mending Steel, 1 Everlasting Flame|Magic Weapon|85
+Fangs of Evocation|1 Advanced Mending Steel, 5 Page of Evocation|Magic Weapon|90
+Crystal Branch|1 Advanced Mending Steel, 1 Giant Tree Branch, 1 Imbued Shard|Magic Weapon|95
+Spirit Shroom|2 Advanced Mending Steel, 1 Glowing Ectoplasm, 1 Mystic Mushroom|Magic Weapon|95
+Bloodmoon Antler|1 Feral Antler, 3 Advanced Mending Steel|Magic Weapon|110
+Flamewraith Staff|1 Advanced Mending Steel, 1 Charred Wand, 1 Blaze Rod, 1 Everlasting Flame|Magic Weapon|110
+Void Sceptre|2 Advanced Mending Steel, 1 Echo Sceptre, 1 Nightmare Wisp|Magic Weapon|110
+Tidal Surge Staff|4 Advanced Mending Steel, 1 Tidal Pearl, 1 White Pearl|Magic Weapon|120
+Amethyst Gemplate|1 Basic Thread, 2 Uncut Amethyst|Plating|10
+Copper Plating|1 Basic Thread, 2 Copper Scraps|Plating|10
+Leather Hide|1 Basic Thread, 2 Simple Leather|Plating|10
+Crude Guardian Potion|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Molten Chitin|Potion|
+Crude Potion of Defense|1 Crude Potion of Melee Defense, 1 Crude Potion of Ranged Defense, 1 Crude Potion of Magic Defense, 1 Potion Tonic|Potion|
+Crude Potion of Magic Defense|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Slime Membrane|Potion|
+Crude Potion of Magic Frenzy|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Moon Flower|Potion|
+Crude Potion of Magic Pierce Rating|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Prism Shard|Potion|
+Crude Potion of Magic Strength|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Lotus Petal|Potion|
+Crude Potion of Melee Defense|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Undead Marrow|Potion|
+Crude Potion of Melee Frenzy|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Quickroot|Potion|
+Crude Potion of Melee Pierce Rating|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Feral Claw|Potion|
+Crude Potion of Melee Strength|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Bloodroot|Potion|
+Crude Potion of Ranged Defense|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Hollow Bone|Potion|
+Crude Potion of Ranged Frenzy|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Windseed|Potion|
+Crude Potion of Ranged Pierce Rating|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Swamp Mulch|Potion|
+Crude Potion of Ranged Strength|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Owl Feather|Potion|
+Crude Potion of Venom|1 Glass Bottle, 1 Crude Brewing Reagent, 1 Bile|Potion|
+Crude Sorcerer Potion|1 Crude Potion of Magic Strength, 1 Crude Potion of Magic Pierce Rating, 1 Potion Tonic|Potion|
+Crude Warrior Potion|1 Crude Potion of Melee Strength, 1 Crude Potion of Melee Pierce Rating, 1 Potion Tonic|Potion|
+Emergency Potion|4 Stim Fruit, 1 Cinder Brew|Potion|
+Gluttonous Draught|1 Acid Gland, 1 Concentrated Brewing Reagent, 1 Glass Bottle, 5 Mystic Jelly|Potion|
+Overloaded Archery Potion|1 Concentrated Archery Potion, 2 Volcanic Bile|Potion|
+Overloaded Potion of Magic Strength|1 Concentrated Potion of Magic Strength, 1 Volcanic Bile|Potion|
+Overloaded Potion of Melee Strength|1 Concentrated Potion of Melee Strength, 1 Volcanic Bile|Potion|
+Overloaded Potion of Ranged Strength|1 Concentrated Potion of Ranged Strength, 1 Volcanic Bile|Potion|
+Overloaded Sorcerer Potion|1 Concentrated Sorcerer Potion, 2 Volcanic Bile|Potion|
+Overloaded Warrior Potion|1 Concentrated Warrior Potion, 2 Volcanic Bile|Potion|
+Ravenous Draught|1 Acid Gland, 1 Concentrated Brewing Reagent, 1 Glass Bottle, 20 Cinder Jelly|Potion|
+Refined Archery Potion|1 Refined Potion of Ranged Strength, 1 Refined Potion of Ranged Pierce Rating, 1 Potion Tonic|Potion|
+Refined Guardian Potion|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Molten Chitin, 1 Shell Plate|Potion|
+Refined Potion of Defense|1 Refined Potion of Melee Defense, 1 Refined Potion of Ranged Defense, 1 Refined Potion of Magic Defense, 1 Potion Tonic|Potion|
+Refined Potion of Magic Defense|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Slime Membrane, 1 Horn Splinter|Potion|
+Refined Potion of Magic Frenzy|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Moon Flower, 1 Nightshade|Potion|
+Refined Potion of Magic Pierce Rating|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Prism Shard, 1 Star Flower|Potion|
+Refined Potion of Magic Strength|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Lotus Petal, 1 Glow Gland|Potion|
+Refined Potion of Melee Defense|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Undead Marrow, 1 Thick Bone|Potion|
+Refined Potion of Melee Frenzy|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Quickroot, 1 Feral Heart|Potion|
+Refined Potion of Melee Pierce Rating|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Feral Claw, 1 Serrated Fang|Potion|
+Refined Potion of Melee Strength|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Bloodroot, 1 Feral Blood|Potion|
+Refined Potion of Ranged Defense|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Hollow Bone, 1 Shed Scale|Potion|
+Refined Potion of Ranged Frenzy|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Windseed, 1 Tail Feather|Potion|
+Refined Potion of Ranged Pierce Rating|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Swamp Mulch, 1 Hooked Beak|Potion|
+Refined Potion of Ranged Strength|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Owl Feather, 1 Wing Tendon|Potion|
+Refined Potion of Venom|1 Glass Bottle, 1 Refined Brewing Reagent, 1 Bile, 1 Rancid Saliva|Potion|
+Refined Sorcerer Potion|1 Refined Potion of Magic Strength, 1 Refined Potion of Magic Pierce Rating, 1 Potion Tonic|Potion|
+Refined Warrior Potion|1 Refined Potion of Melee Strength, 1 Refined Potion of Melee Pierce Rating, 1 Potion Tonic|Potion|
+Mysterious Pie|4 Mysterious Berries, 2 Pillager Rations|Food with an Effect|
+Cinder Brew|1 Glass Bottle, 6 Cinder Jelly|Healing Drink|
+Honey Brew|1 Glass Bottle, 2 Raw Nectar|Healing Drink|
+Mystic Brew|1 Glass Bottle, 4 Mystic Jelly|Healing Drink|
+Swamp Brew|1 Glass Bottle, 6 Swamp Jelly|Healing Drink|
+Advanced Fletching Steel|1 Advanced Crafter's Steel, 3 Sinew|Material|
+Advanced Forging Steel|1 Advanced Crafter's Steel, 3 Carbonite|Material|
+Advanced Mending Steel|1 Advanced Crafter's Steel, 3 Arcanite|Material|
+Simple Fletching Steel|1 Simple Crafter's Steel, 1 Sinew|Material|
+Simple Forging Steel|1 Simple Crafter's Steel, 1 Carbonite|Material|
+Simple Mending Steel|1 Simple Crafter's Steel, 1 Arcanite|Material|
+Bottled Bee|1 Glass Bottle, 1 Baby Bee|Single Use|
+Bound Offering|5 Raw Albino Rat Meat, 1 Coarse Hair|Single Use|
+Ritual Flame|1 Driftwood, 1 Trampled Branch, 8 Cinder Jelly|Single Use|

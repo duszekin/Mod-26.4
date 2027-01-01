@@ -38,6 +38,8 @@ final class ServerData {
     private static final Pattern GAIN = Pattern.compile("\\+\\s*" + NUM + "\\s*(?:mining\\s+)?(?:xp|exp|experience)\\b");
     private static final Pattern STAT = Pattern.compile(
         "^\\W*(money|balance|bank|tokens?|shards?|gems?|beacons?|keys?|blocks(?: mined| broken)?|multiplier|level)\\s*[:»>|\\-]\\s*(\\S.*)$");
+    /** The bottom-right pickaxe bar reads like 3-K: prestige 3, rank K. */
+    private static final Pattern BAR = Pattern.compile("(?<![0-9.,])([0-9]{1,2})-([A-Z])(?![A-Za-z])");
     private static final String SMALL = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡʏᴢ";
     private static final String PLAIN = "abcdefghijklmnopqrstuvwyz";
 
@@ -57,7 +59,9 @@ final class ServerData {
     private String actionBar = "";
     private String menuDump = "";
     final Map<String, Stat> stats = new LinkedHashMap<>();
-    private long xpSeen, lastGain;
+    private long xpSeen, lastGain, barSeen;
+    private final Map<String, String> rawBars = new LinkedHashMap<>();
+    private String rawAction = "";
     private int ticks;
 
     ServerData(Settings settings) {
@@ -80,6 +84,7 @@ final class ServerData {
 
     String status() {
         if (liveXp()) return "Live from the server";
+        if (auto() && System.currentTimeMillis() - barSeen < 30_000) return "Rank synced, counting your blocks";
         return connected() && auto() ? "Reading the server, counting your blocks" : "Counting your blocks";
     }
 
@@ -132,18 +137,30 @@ final class ServerData {
 
     void bossBar(String id, String text) {
         bossBars.put(id, clean(text));
-        while (bossBars.size() > 6) bossBars.remove(bossBars.keySet().iterator().next());
+        rawBars.put(id, text);
+        while (bossBars.size() > 8) {
+            String oldest = bossBars.keySet().iterator().next();
+            bossBars.remove(oldest);
+            rawBars.remove(oldest);
+        }
     }
 
     /** A message from the server (not typed by a player). */
     void message(String raw, boolean overlay) {
         String text = clean(raw);
-        if (text.isBlank() || text.startsWith("[Minebounds]")) return;
+        if (text.isBlank() || text.startsWith("[Project Elder]")) return;
         if (overlay) {
             actionBar = text;
+            rawAction = raw;
         } else {
             messages.add(text);
             while (messages.size() > 25) messages.removeFirst();
+        }
+        // the answer to /xpinfo
+        String lower = text.toLowerCase(Locale.ROOT);
+        Matcher of = OF.matcher(lower);
+        if (auto() && !overlay && (lower.startsWith("xp") || lower.startsWith("mining xp") || lower.startsWith("rank xp")) && of.find()) {
+            ElderHelper.xp.fromServer((int) number(of.group(1)), (int) number(of.group(2)));
         }
         Matcher gain = GAIN.matcher(text.toLowerCase(Locale.ROOT));
         // in chat the gain must start the line, so quoted text is never counted
@@ -184,10 +201,27 @@ final class ServerData {
             m = STAT.matcher(line);
             if (m.find()) remember(Text.title(m.group(1)), lines.get(i), m.group(2));
         }
+        // the pickaxe bar wins over anything guessed from the sidebar
+        List<String> bars = new ArrayList<>(bossBars.values());
+        bars.add(actionBar);
+        bars.addAll(sidebar);
+        for (String line : bars) {
+            Matcher m = BAR.matcher(line);
+            if (!m.find()) continue;
+            int p = Integer.parseInt(m.group(1));
+            char r = m.group(2).charAt(0);
+            if (p > 40 || r - 'A' >= Math.min(26, 7 + 3 * p)) continue;
+            prestige = p;
+            rank = r;
+            barSeen = System.currentTimeMillis();
+            break;
+        }
         Xp xp = ElderHelper.xp;
         if (prestige != null && prestige <= 40 && prestige != xp.prestige()) xp.setPrestige(prestige);
-        if (rank != null) {
-            if (rank - 'A' != xp.rank() || !settings.data.containsKey("xp.rank")) xp.setRank(String.valueOf(rank));
+        if (rank != null && (rank - 'A' != xp.rank() || !settings.data.containsKey("xp.rank"))) {
+            // a new rank starts with an empty bar
+            if (settings.data.containsKey("xp.rank")) xp.setDone(0);
+            xp.setRank(String.valueOf(rank));
         }
         if (done >= 0 && need > 0) {
             if (xpSeen > 0 && done > xp.done()) ElderHelper.session.gained(done - xp.done());
@@ -229,6 +263,15 @@ final class ServerData {
         return out.toString().trim();
     }
 
+    private static String escape(String text) {
+        StringBuilder out = new StringBuilder();
+        for (char c : text.toCharArray()) {
+            if (c >= 32 && c < 127) out.append(c);
+            else out.append(String.format("\\u%04x", (int) c));
+        }
+        return out.toString();
+    }
+
     /** Writes everything the mod can see to a file, so the reader can be matched to the server. */
     void dump() {
         Minecraft mc = Minecraft.getInstance();
@@ -244,6 +287,9 @@ final class ServerData {
         out.append("Server messages:\n");
         for (String line : messages) out.append("  ").append(line).append('\n');
         out.append(menuDump);
+        out.append("Raw boss bars:\n");
+        for (String line : rawBars.values()) out.append("  ").append(escape(line)).append('\n');
+        out.append("Raw action bar: ").append(escape(rawAction)).append('\n');
         Path file = Platform.configDir().resolve("minebounds-server.txt");
         try {
             Files.writeString(file, out.toString());

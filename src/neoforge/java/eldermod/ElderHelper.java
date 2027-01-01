@@ -37,6 +37,7 @@ public final class ElderHelper {
         "key.elderhelper.worldmap", InputConstants.Type.KEYBOARD, InputConstants.KEY_M, CATEGORY);
 
     static WorldMap map;
+    static Remnants remnants;
     static Settings settings;
     static Guide guide;
     static Timers timers;
@@ -60,6 +61,7 @@ public final class ElderHelper {
         session = new Session();
         server = new ServerData(settings);
         map = new WorldMap();
+        remnants = new Remnants();
 
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.registerCategory(CATEGORY);
@@ -87,6 +89,7 @@ public final class ElderHelper {
             server.tick(mc);
             map.tick(mc);
             Waypoints.tick(mc);
+            remnants.tick(mc);
         });
         // read only: what the server already puts on the screen
         NeoForge.EVENT_BUS.addListener((ClientChatReceivedEvent.System event) ->
@@ -100,7 +103,7 @@ public final class ElderHelper {
 
     static void say(String text) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("[Minebounds] " + Text.title(text)));
+        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("[Project Elder] " + Text.title(text)));
     }
 
     /** Chat shortcuts. Returns true if the line was a mod command and must not reach the server. */
@@ -114,6 +117,7 @@ public final class ElderHelper {
             case "!go" -> guide.go(Guide.key(arg));
             case "!stop" -> guide.stop();
             case "!dump" -> server.dump();
+            case "!remnant" -> Remnants.learn();
             case "!mark" -> guide.mark(Guide.key(arg));
             case "!unmark" -> guide.unmark(Guide.key(arg));
             default -> {

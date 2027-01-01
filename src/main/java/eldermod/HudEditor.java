@@ -16,6 +16,7 @@ final class HudEditor extends Screen {
 
     private final Map<Hud.Box, Hud.Area> areas = new EnumMap<>(Hud.Box.class);
     private final List<Button> buttons = new ArrayList<>();
+    private static final int[] GRIDS = {0, 4, 8, 16};
     private Hud.Box selected, dragging;
     private double grabX, grabY;
 
@@ -37,6 +38,19 @@ final class HudEditor extends Screen {
         Settings s = ElderHelper.settings;
         areas.clear();
         buttons.clear();
+        int grid = GRIDS[Theme.pick(s, "studio.grid", 0, GRIDS.length)];
+        if (s.on("studio.dim")) g.fill(0, 0, width, height, 0x90000000);
+        if (grid > 0) {
+            for (int x = 0; x < width; x += grid) g.fill(x, 0, x + 1, height, 0x18FFFFFF);
+            for (int y = 0; y < height; y += grid) g.fill(0, y, width, y + 1, 0x18FFFFFF);
+        }
+        button(g, grid == 0 ? "Grid: Off" : "Grid: " + grid, 4, 4, 58, grid > 0,
+            () -> s.set("studio.grid", (Theme.pick(s, "studio.grid", 0, GRIDS.length) + 1) % GRIDS.length));
+        button(g, "Darken", 64, 4, 46, s.on("studio.dim"), () -> s.toggle("studio.dim"));
+        int slot = Theme.pick(s, "studio.slot", 0, 3);
+        button(g, "Layout " + (slot + 1), 112, 4, 54, false, () -> s.set("studio.slot", (slot + 1) % 3));
+        button(g, "Save", 168, 4, 36, false, () -> layout(slot, true));
+        button(g, "Load", 206, 4, 36, false, () -> layout(slot, false));
         if (dragging != null) {
             g.fill(width / 2, 0, width / 2 + 1, height, 0x40FFFFFF);
             g.fill(0, height / 2, width, height / 2 + 1, 0x40FFFFFF);
@@ -52,10 +66,10 @@ final class HudEditor extends Screen {
 
         // list of panels along the bottom
         Hud.Box[] boxes = Hud.Box.values();
-        int cell = Math.min(104, (width - 8) / 5), left = (width - cell * 5) / 2;
+        int cell = Math.min(104, (width - 8) / 6), left = (width - cell * 6) / 2;
         for (int i = 0; i < boxes.length; i++) {
             Hud.Box box = boxes[i];
-            button(g, box.title, left + i % 5 * cell + 1, height - 34 + i / 5 * 16, cell - 2, box.on(s), () -> {
+            button(g, box.title, left + i % 6 * cell + 1, height - 34 + i / 6 * 16, cell - 2, box.on(s), () -> {
                 box.flip(s);
                 selected = box.on(s) ? box : null;
             });
@@ -63,7 +77,7 @@ final class HudEditor extends Screen {
 
         if (selected != null && selected.on(s)) {
             Hud.Box box = selected;
-            int y = height - 70, w = Math.min(76, (width - 8) / 5), x = (width - w * 5) / 2;
+            int y = height - 86, w = Math.min(76, (width - 8) / 5), x = (width - w * 5) / 2;
             int colour = box.colour(s);
             button(g, "Style: " + Hud.STYLES[box.style(s)], x + 1, y, w - 2, false,
                 () -> s.set("hud." + box.key + ".style", (box.style(s) + 1) % Hud.STYLES.length));
@@ -82,6 +96,14 @@ final class HudEditor extends Screen {
             });
             button(g, "Animation", x + w * 3 + 1, y + 16, w - 2, s.on("hud.animate"), () -> s.toggle("hud.animate"));
             g.centeredText(font, box.title + ", " + box.size(s) + "%", x + w * 4 + w / 2, y + 19, 0xFFFFFFFF);
+            int text = box.look(s, ".text", Theme.TEXT_NAMES.length), back = box.look(s, ".back", Theme.BACK_NAMES.length);
+            int opacity = box.look(s, ".opacity", Theme.OPACITY.length);
+            button(g, "Text: " + (text == 0 ? "Menu" : Theme.TEXT_NAMES[text - 1]), x + 1, y + 32, w - 2, false,
+                () -> s.set("hud." + box.key + ".text", (text + 1) % (Theme.TEXT_NAMES.length + 1)));
+            button(g, back == 0 ? "Back: Menu" : Theme.BACK_NAMES[back - 1], x + w + 1, y + 32, w - 2, false,
+                () -> s.set("hud." + box.key + ".back", (back + 1) % (Theme.BACK_NAMES.length + 1)));
+            button(g, opacity == 0 ? "Solid: Menu" : "Solid: " + Theme.OPACITY[opacity - 1] + "%", x + w * 2 + 1, y + 32, w - 2, false,
+                () -> s.set("hud." + box.key + ".opacity", (opacity + 1) % (Theme.OPACITY.length + 1)));
         } else {
             g.centeredText(font, Text.title("drag to move, click to style, scroll to resize, Esc when done"),
                 width / 2, height - 50, 0xFFFFFFFF);
@@ -116,6 +138,27 @@ final class HudEditor extends Screen {
         return super.mouseClicked(event, doubled);
     }
 
+    /** Copies every panel's place and look into a saved layout, or back out of it. */
+    private void layout(int slot, boolean save) {
+        Settings s = ElderHelper.settings;
+        if (!save && !s.data.containsKey("layout." + slot)) {
+            ElderHelper.say("Layout " + (slot + 1) + " is empty");
+            return;
+        }
+        for (Hud.Box box : Hud.Box.values()) {
+            List<String> keys = new ArrayList<>(List.of(""));
+            keys.addAll(List.of(Hud.Box.PARTS));
+            for (String part : keys) {
+                String live = "hud." + box.key + part, kept = "layout." + slot + "." + box.key + part;
+                String from = save ? live : kept, to = save ? kept : live;
+                if (s.data.containsKey(from)) s.set(to, s.data.getProperty(from));
+                else s.remove(to);
+            }
+        }
+        if (save) s.set("layout." + slot, true);
+        ElderHelper.say("Layout " + (slot + 1) + (save ? " saved" : " loaded"));
+    }
+
     /** Position in thousandths, pulled to the edges and the middle when close. */
     private static int snap(double pixel, int free) {
         int value = (int) Math.round(pixel * 1000 / free);
@@ -131,8 +174,14 @@ final class HudEditor extends Screen {
         if (dragging == null) return super.mouseDragged(event, dragX, dragY);
         Hud.Area a = areas.get(dragging);
         if (a == null) return true;
-        ElderHelper.settings.set("hud." + dragging.key + ".x", snap(event.x() - grabX, Math.max(1, width - a.w())));
-        ElderHelper.settings.set("hud." + dragging.key + ".y", snap(event.y() - grabY, Math.max(1, height - a.h())));
+        int grid = GRIDS[Theme.pick(ElderHelper.settings, "studio.grid", 0, GRIDS.length)];
+        double px = event.x() - grabX, py = event.y() - grabY;
+        if (grid > 0) {
+            px = Math.round(px / grid) * grid;
+            py = Math.round(py / grid) * grid;
+        }
+        ElderHelper.settings.set("hud." + dragging.key + ".x", snap(px, Math.max(1, width - a.w())));
+        ElderHelper.settings.set("hud." + dragging.key + ".y", snap(py, Math.max(1, height - a.h())));
         return true;
     }
 

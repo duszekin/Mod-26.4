@@ -8,8 +8,8 @@ import java.util.List;
  * Enchantment numbers are the wiki's level 100 values. Turbo is part of every estimate.
  */
 final class Builds {
-    static final String[] CATEGORIES = {"Mining", "Experience", "Shards"};
-    private static final int MINING = 0, EXPERIENCE = 1;
+    static final String[] CATEGORIES = {"Gems", "Experience", "Shards"};
+    private static final int GEMS = 0, EXPERIENCE = 1;
 
     /** blasts = blocks broken per block you mine yourself. */
     record Ench(String name, int weight, int prestige, char rank, double blasts, boolean crumbles, String why) {}
@@ -38,7 +38,13 @@ final class Builds {
         new Ench("Recycle", 20, 2, 'I', 0, false, "Blasts charge Turbo"),
         new Ench("Tuner", 20, 2, 'M', 0, false, "Bonus XP during Turbo"),
         new Ench("Archaeologist", 30, 2, 'E', 0, false, "60% bigger shard finds"),
-        new Ench("Scholar", 20, 0, 'G', 0, false, "Turns blasts into XP")
+        new Ench("Scholar", 20, 0, 'G', 0, false, "Turns blasts into XP"),
+        new Ench("Speculator", 15, 0, 'A', 0, false, "Sells your block for about 5x"),
+        new Ench("Affinity", 15, 2, 'A', 0, false, "Up to 4x drops of one block"),
+        new Ench("Opulence", 20, 4, 'C', 0, false, "Extra copies of costly blocks"),
+        new Ench("Refine", 10, 0, 'E', 0, false, "Sells cheap blocks for 3.7x"),
+        new Ench("Collector", 15, 0, 'C', 0, false, "Gems for full block sets"),
+        new Ench("Prospector", 20, 0, 'E', 0, false, "Finds rare market blocks")
     };
 
     private static final int[] CHARGE = {468, 468, 441, 441, 418, 418, 397, 397, 377, 377, 360, 360, 344, 344,
@@ -49,12 +55,23 @@ final class Builds {
     static Result best(int category, int limit, int turboUpgrades, int turboSpeed, Xp xp) {
         List<Ench> pool = new ArrayList<>();
         for (Ench e : ALL) {
+            if (!fits(e.name(), category)) continue;
             if (xp == null || xp.unlocked(e.prestige(), String.valueOf(e.rank()))) pool.add(e);
         }
         Search search = new Search(category, Math.max(0, limit), Math.max(0, Math.min(20, turboUpgrades)),
             Math.max(2, Math.min(20, turboSpeed)), pool);
         search.visit(0, new ArrayList<>(), 0);
         return search.best;
+    }
+
+    /** Leaves out enchantments that cannot help the category, which also keeps the search quick. */
+    private static boolean fits(String name, int category) {
+        return switch (name) {
+            case "Speculator", "Affinity", "Opulence", "Refine", "Collector", "Prospector", "Fortune" -> category == GEMS;
+            case "Scholar", "Tuner" -> category == EXPERIENCE;
+            case "Archaeologist" -> category != GEMS && category != EXPERIENCE;
+            default -> true;
+        };
     }
 
     private static final class Search {
@@ -114,10 +131,18 @@ final class Builds {
 
             double dropped = blasts - crumbling + crumbling * keep;
             double score;
-            if (category == MINING) {
+            if (category == GEMS) {
+                // worth per block you mine yourself, counted in average blocks
                 double magnet = has(picked, "Magnetic") ? 1 : 0.3;
-                double fortune = has(picked, "Fortune") ? Math.min(1, 0.145 * boost) * 5 : 0;
-                score = own * (1 + fortune + dropped * magnet);
+                double sold = has(picked, "Speculator") ? Math.min(1, 0.128 * boost) : 0;
+                double copies = has(picked, "Fortune") ? Math.min(1, 0.145 * boost) * 5 : 0;
+                if (has(picked, "Affinity")) copies += 0.5 * Math.min(1.3, boost);
+                if (has(picked, "Opulence")) copies += 0.55;
+                double worth = sold * 5 + (1 - sold) * (1 + copies);
+                if (has(picked, "Refine")) worth += 0.34;
+                if (has(picked, "Collector")) worth += 0.6;
+                if (has(picked, "Prospector")) worth += Math.min(1, 0.0655 * boost) * 5;
+                score = own * (worth + dropped * magnet);
             } else if (category == EXPERIENCE) {
                 double perBlock = 10 + dropped * 3 + (crumbling - crumbling * keep) * 0.3;
                 if (has(picked, "Scholar")) perBlock += 0.003 * boost * 530;
