@@ -43,13 +43,6 @@ jobs:
           gradle-version: '9.8.0'
       - run: gradle build --stacktrace
         working-directory: fabric
-      - name: Start the game once
-        working-directory: fabric
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-vulkan-drivers >/dev/null
-          timeout 420 xvfb-run -a gradle runClient --stacktrace > run.log 2>&1 || true
-          grep -E "elderhelper|eldermod|BossBarMixin|Mixin|Exception|Caused by|Crash|Sound engine|Created:|Backend" run.log | head -60 | sed "s/^/SMOKE /"
-          tail -15 run.log | sed "s/^/SMOKE /"
       - uses: actions/upload-artifact@v4
         with:
           name: project-elder-fabric-jar

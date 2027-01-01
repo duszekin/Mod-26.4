@@ -1,7 +1,9 @@
 Project Elder 9.0.0 for MineBounds (Minecraft 26.4, NeoForge 26.4.0.25-beta or newer, client side)
 
-Download the jar: Releases > Project Elder 9.0.0 > project-elder-neoforge-9.0.0.jar
-Delete any older minebounds or elder-helper jar from your mods folder first. Settings and markers are kept.
+Download the jar: Releases > Project Elder 9.0.0
+  NeoForge 26.4:  project-elder-neoforge-9.0.0.jar
+  Fabric 26.4.1:  project-elder-fabric-9.0.0.jar (needs Fabric Loader 0.20.1+ and Fabric API 0.170.1+26.4.1)
+Delete any older minebounds, project-elder or elder-helper jar from your mods folder first. Settings and markers are kept.
 
 B menu   H Display Studio   J hide screen display   M world map   N treasure map text
 Chat: !elder  !go <name>  !stop  !mark <name>  !unmark <name>  !map <blocks> [mined]  !mapinfo  !remnant  !dump
@@ -22,4 +24,4 @@ Spotify was removed in 9.0; you can delete config/minebounds-spotify.txt.
 MP3 decoding uses JLayer by JavaZoom (LGPL).
 
 Data summarised from the minebounds.com wiki and world map, read 1 January 2027.
-The Fabric build is paused; the last Fabric release is 7.1.0.
+The Fabric build (fabric/ folder) shares the features in src/.
