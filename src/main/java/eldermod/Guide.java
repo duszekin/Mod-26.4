@@ -1,7 +1,7 @@
 package eldermod;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
 
 import java.io.*;
@@ -138,7 +138,7 @@ final class Guide {
     String distance(String name) {
         int[] s = nearest(name);
         var player = Minecraft.getInstance().player;
-        return s == null || player == null ? "" : (int) Math.hypot(s[0] - player.getX(), s[2] - player.getZ()) + " m";
+        return s == null || player == null ? "" : (int) Math.hypot(s[0] - player.getX(), s[2] - player.getZ()) + " blocks";
     }
 
     boolean active() {
@@ -182,7 +182,7 @@ final class Guide {
     }
 
     void tick(Minecraft client) {
-        if (target == null || client.player == null || client.level == null || ++ticks % 5 != 0) return;
+        if (target == null || client.player == null || client.level == null || ++ticks % 3 != 0) return;
         var p = client.player;
         double dx = target[0] + 0.5 - p.getX(), dz = target[2] + 0.5 - p.getZ();
         double dist = Math.hypot(dx, dz);
@@ -194,20 +194,20 @@ final class Guide {
         // trail from the player towards the target
         boolean trail = settings.on("trail");
         for (int i = 2; trail && i <= Math.min(12, (int) dist); i++) {
-            client.level.addParticle(ParticleTypes.END_ROD,
+            client.level.addParticle(new DustParticleOptions(Theme.trail(settings, i), Theme.trailSize(settings)),
                 p.getX() + dx / dist * i, p.getY() + 0.5, p.getZ() + dz / dist * i, 0, 0, 0);
         }
         // pillar marking the exact spot once you are close
         if (dist < 48) {
             for (int i = 0; i < 24; i++) {
-                client.level.addParticle(ParticleTypes.END_ROD,
+                client.level.addParticle(new DustParticleOptions(Theme.trail(settings, i), Theme.trailSize(settings)),
                     target[0] + 0.5, target[1] + i * 0.5, target[2] + 0.5, 0, 0, 0);
             }
         }
         double turn = ((Math.toDegrees(Math.atan2(-dx, dz)) - p.getYRot()) % 360 + 540) % 360 - 180;
         String way = Math.abs(turn) < 30 ? "ahead" : Math.abs(turn) > 150 ? "behind you" : turn > 0 ? "right" : "left";
         int up = target[1] - (int) Math.floor(p.getY());
-        p.sendOverlayMessage(Component.literal(pretty(targetName) + ": " + (int) dist + " blocks " + way
-            + (up > 3 ? ", " + up + " up" : up < -3 ? ", " + -up + " down" : "")));
+        p.sendOverlayMessage(Component.literal(Text.title(pretty(targetName) + ": " + (int) dist + " blocks " + way
+            + (up > 3 ? ", " + up + " up" : up < -3 ? ", " + -up + " down" : ""))));
     }
 }

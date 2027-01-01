@@ -1,0 +1,30 @@
+Tessa|Wardenfall South, At The Start|Help, and do the tutorial again|tessa
+Avery|Wardenfall South, And Every Flight Point|Flies you to mines and other places|flight_wardenfall
+C-136|Wardenfall South, Armory|Buy and repair weapons|armory
+Hubert|Wardenfall South|Buy boosters|hubert
+Boomer|Wardenfall South|Craft mine bombs|boomer
+Wumpus|Wardenfall South|Discord link|wumpus
+Presteve|Wardenfall Center, At The Fountain|Prestige here|presteve
+Black Market|Wardenfall Center|Cosmetics and Battle Pass (name shows as ???)|
+Hela|Wardenfall West|Sew in armor, buy thread and outfits|hela
+Ol'dur|Wardenfall West|Utility Locker items|oldur
+Silas|Wardenfall West|Relic hunts, from prestige 2|silas
+Bjorn|Wardenfall East|Change pickaxe, make masterwork plating|bjorn
+Reginald|Wardenfall East|Stock market prices|reginald
+Skeeves|Wardenfall East|Sell mob drops and items|skeeves
+Architect|Wardenfall East (Strange Signs Above Him)|Mutate enchantments, Elder Mine times|
+Percy|Wardenfall East|Bigger Backpack, stabilize cores|percy
+Vellius|Wardenfall East|Get back items lost on death|vellius
+Ruth|Wardenfall North|Buy hunting traps|ruth
+Sawyer|Wardenfall North|Blocks for your player world|sawyer
+Jasper|Wardenfall North|Buy pets and choose your pet|jasper
+Bubba|Badlands, Excavation Site|Private mine, from prestige 3|bubba
+Wanderer|Desert, Gate Of The Deadlands|Heal or teleport into the Deadlands|wanderer
+C-067|Gate Of The Deadlands|Buy and repair weapons|
+Smiling Merchant|Badlands, Delve Entrance|Trade Delve Treasure for a reward|smiling_merchant
+Gemologist|Amethyst Forest, Shimmer Mines|Trade crystals for shards|gemologist
+Echo Broker|Badlands, Echo Mine|Explains the Echo Mine|echo_broker
+Lily|Amethyst Forest, Next To Lakeside Grotto|Chat, she likes fishing|lily
+Travelling Banker|Every Mine, Under The Sell Here Sign|Pays 10% more than /sell|
+Rogue Banker|Moves Every 20 Minutes, Three At A Time|Pays 50% more for blocks you mined|
+Melanie|Moves Every 10 Minutes, A Bottled Bee Leads You|Sells fruit|

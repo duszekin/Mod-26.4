@@ -10,6 +10,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -30,6 +33,10 @@ final class Treasure {
     private BlockPos pos;
     private BlockState state;
     private int ticks;
+    private final boolean[] holding = new boolean[5];
+    private final long[] lastSeen = new long[5];
+    /** Times of recently counted blocks, used to guess how long is left. */
+    private final ArrayDeque<Long> recent = new ArrayDeque<>();
 
     Treasure(Settings settings) {
         this.settings = settings;
@@ -78,20 +85,107 @@ final class Treasure {
 
     void afterTick(Minecraft mc) {
         if (mc.player == null || mc.level == null) return;
-        if (++ticks % 20 == 0) readMaps(mc);
+        if (++ticks % 20 == 0) {
+            findMaps(mc);
+            readMaps(mc);
+        }
         if (pos == null || mc.level.getBlockState(pos).getBlock() == state.getBlock()) return;
         pos = null;
-        int kind = selected();
-        if (!settings.on("treasure.count") || need(kind) == 0 || left(kind) == 0) return;
-        // an Elder map only counts its own block
-        String only = settings.get("treasure.block", "");
-        if (kind == 4 && !only.isEmpty() && !only.equals(state.getBlock().getName().getString())) return;
+        if (!settings.on("treasure.count")) return;
+        String block = state.getBlock().getName().getString();
+        int kind = counting(mc, block);
+        if (kind < 0 || need(kind) == 0 || left(kind) == 0) return;
         set(kind, need(kind), done(kind) + 1);
-        if (left(kind) == 0) ElderHelper.say(KINDS[kind][0] + " map should be full. Right-click it.");
+        recent.add(System.currentTimeMillis());
+        if (left(kind) == 0) ElderHelper.say(KINDS[kind][0] + " Treasure Map is finished. Right-click it.");
         if (settings.on("treasure.actionbar") && !ElderHelper.guide.active()) {
-            mc.player.sendOverlayMessage(Component.literal(
-                KINDS[kind][0] + " map " + percent(kind) + "%, " + left(kind) + " blocks left"));
+            mc.player.sendOverlayMessage(Component.literal(Text.title(
+                KINDS[kind][0] + " map " + percent(kind) + "%, " + left(kind) + " blocks left")));
         }
+    }
+
+    private static int kindOf(ItemStack stack) {
+        String name = stack.getHoverName().getString().toLowerCase(Locale.ROOT);
+        if (!name.contains("treasure map")) return -1;
+        for (int kind = 0; kind < KINDS.length; kind++) {
+            if (name.contains(KINDS[kind][0].toLowerCase(Locale.ROOT))) return kind;
+        }
+        return -1;
+    }
+
+    private boolean fits(int kind, String block) {
+        if (need(kind) == 0 || left(kind) == 0) return false;
+        String only = settings.get("treasure.block", "");
+        return kind != 4 || only.isEmpty() || only.equals(block);
+    }
+
+    /** The server fills the first unfinished map, hotbar first, then from the top left. */
+    private int counting(Minecraft mc, String block) {
+        var inventory = mc.player.getInventory();
+        boolean any = false;
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            int kind = kindOf(inventory.getItem(i));
+            if (kind < 0) continue;
+            any = true;
+            // a Deadlands map only counts there, so it has to be selected by hand
+            if (kind == 3 && selected() != 3) continue;
+            if (fits(kind, block)) return kind;
+        }
+        int kind = selected();
+        return !any && fits(kind, block) ? kind : -1;
+    }
+
+    private void findMaps(Minecraft mc) {
+        var inventory = mc.player.getInventory();
+        boolean[] now = new boolean[KINDS.length];
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            int kind = kindOf(inventory.getItem(i));
+            if (kind >= 0) now[kind] = true;
+        }
+        long time = System.currentTimeMillis();
+        for (int kind = 0; kind < KINDS.length; kind++) {
+            if (now[kind]) {
+                if (!holding[kind]) ElderHelper.say("You have a " + KINDS[kind][0] + " Treasure Map. Press B, Treasure to set its blocks.");
+                lastSeen[kind] = time;
+                holding[kind] = true;
+            } else if (holding[kind] && time - lastSeen[kind] > 30_000) {
+                holding[kind] = false;
+                // an opened map: forget its numbers so the next one starts fresh
+                if (need(kind) > 0 && left(kind) == 0) set(kind, 0, 0);
+            }
+        }
+    }
+
+    private String timeLeft(int kind) {
+        long now = System.currentTimeMillis();
+        while (!recent.isEmpty() && now - recent.peek() > 60_000) recent.poll();
+        // without a recent sample, assume the normal speed of one block every 0.6 seconds
+        double perMinute = recent.size() >= 10
+            ? recent.size() * 60_000.0 / Math.max(5_000, now - recent.peek()) : 100;
+        int minutes = (int) Math.ceil(left(kind) / perMinute);
+        return minutes >= 60 ? "about " + minutes / 60 + " h " + minutes % 60 + " min" : "about " + minutes + " min";
+    }
+
+    List<String> hudLines() {
+        List<String> lines = new ArrayList<>();
+        for (int kind = 0; kind < KINDS.length; kind++) {
+            if (!holding[kind] && !(need(kind) > 0 && left(kind) > 0)) continue;
+            String name = KINDS[kind][0] + " map: ";
+            if (need(kind) == 0) lines.add(name + "set blocks in menu (B)");
+            else if (left(kind) == 0) lines.add(name + "finished! right-click it");
+            else lines.add(name + percent(kind) + "%, " + left(kind) + " left, " + timeLeft(kind));
+        }
+        return lines;
+    }
+
+    /** Prints the held item's name and description, to check what the server puts on a map. */
+    void describeHeld(Minecraft mc) {
+        if (mc.player == null) return;
+        ItemStack stack = mc.player.getMainHandItem();
+        ElderHelper.say("Item: " + stack.getHoverName().getString());
+        ItemLore lore = stack.get(DataComponents.LORE);
+        if (lore == null) ElderHelper.say("It has no description");
+        else for (Component line : lore.lines()) ElderHelper.say(line.getString());
     }
 
     /** If a map's description contains "done / needed", trust that over our own count. */

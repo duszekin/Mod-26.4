@@ -1,0 +1,58 @@
+Getting Started|The tutorial gives your outfit, pickaxe, sword, bow and armor. You can skip it once at Tessa.
+Getting Started|Your first prestige takes a bit over an hour of mining, at rank G after 70,000 XP.
+Getting Started|/unlocks shows what comes next. /xpinfo shows your XP.
+Getting Started|At a training dummy, swing when the attack bar is green for a critical hit.
+Ranks And Prestige|Each block you mine gives 10 XP. A full bar ranks you up by itself.
+Ranks And Prestige|Below your rank you lose 25% XP per rank. Four ranks below gives nothing.
+Ranks And Prestige|Elder Mines and your private mine give full XP at any rank.
+Ranks And Prestige|Prestige costs: free, then 5,000, then 4,000 more each time, at the start.
+Ranks And Prestige|You keep gems, shards, pickaxes, enchantments, items and pets when you prestige.
+Money|Gems pay for most things, shards for enchantments, MineBucks for premium items.
+Money|Travelling Bankers pay 10% more. Rogue Bankers pay 50% more for blocks you mined.
+Money|An Enchanted Rogue Banker pays 100% more, for 3,000 blocks from all players.
+Money|Only blocks in your Backpack are sold. /bal shows your money, /pay sends gems.
+Mining|Normal speed is one block every 0.6 seconds. Hardness does not matter.
+Mining|Only your own hits find shards and treasure maps, not enchantment or bomb blocks.
+Mining|Turbo starts by itself when its bar is full and breaks every block at once.
+Mining|The Backpack starts at 18 slots and grows to 90 with Percy's upgrades.
+Mining|A pickaxe never breaks and you keep it when you die. Bjorn sells 22 better ones.
+Enchanting|Sneak and right-click your pickaxe, or type /enchants.
+Enchanting|You have 8 sockets. Over the weight limit, all enchantments stop working.
+Enchanting|Equip and unequip are free. Presets save your setups.
+Elder Mines|Open 30 minutes. Free to enter, you only need the prestige.
+Elder Mines|Lakeside 1, Oceanic 7, Anubis 14, Magma 21, Warden 28, Despair 35.
+Elder Mines|The Depths of Despair has PvP on the way there.
+Treasure Maps|One of each kind at a time. Mine bombs do not count.
+Treasure Maps|Put the map you want first into your hotbar.
+Treasure Maps|A used reward is crossed out. Each map without an Ultra Rare brings one closer.
+Treasure Maps|A Map Chisel rolls a new number but resets progress.
+Combat|Timing beats fast clicking. Normal Minecraft armor does nothing.
+Combat|Attack with the style where the mob has the lowest defense.
+Combat|Special attack: sneak key plus offhand key (F).
+Combat|Platings and weaves go into /equipment. Fill the 6 plating slots first.
+Combat|Potions are made at a Runed Crafting Table. Different potions work together.
+Food|Eat to heal, one meal every 8 seconds. Cook raw food at a Runed Campfire.
+Food|Chicken heals 3, Cod and Salmon 4, Duck and Pheasant 5, Bear 6, Elk 7.
+Bosses|Giant Sludge: level 30, Sewer Key, sewers of Wardenfall. Good first boss.
+Bosses|Basilisk: level 60. Animator: level 70. Both under the Amethyst Forest.
+Bosses|Gemstone Scorpions: three pits in the Amethyst Forest, combat level 40 to 110.
+Bosses|Infested One is in the Delve. The Devourer needs combat level 120.
+Bosses|You need 15% of the damage to get loot.
+Travel|/spawn is free. /top gets you out of a deep pit.
+Travel|Flights from Avery are cheaper than warps and work from the start.
+Travel|Paid warps within 10 minutes get more expensive each time.
+Travel|A Flight Ticket in your hand makes a flight 90% cheaper.
+Death|Pickaxes, outfit, XP, shards, boosters, pet eggs and treasure maps are safe.
+Death|Vellius returns dropped items for 10,000 gems plus 10% of their worth.
+Death|In the Deadlands you also lose Backpack blocks and 10% of gems. Bring pouches.
+Pets|Only one pet at a time. Choose it at Jasper before leaving town.
+Pets|Eggs come from treasure maps. Pets run on Pet Kibble energy.
+Boosters|Boosters double sell gems, shards, XP, mutation or combat XP.
+Boosters|Buy them from Hubert. They pause while you are offline. /booster stores them.
+Events|The Devourer comes every 2.5 hours. Relic hunts start 20 minutes after the last one.
+Events|The Millennium Mine opens once every weekend, from prestige 2.
+Relic Hunts|Talk to Silas and accept each hunt. Only blocks you break can hide a relic.
+Collectibles|405 in six regions. Right-click to take one. /collectibles shows what is left.
+Guilds And Quests|/guild create makes a free guild for 20 members.
+Guilds And Quests|No daily login reward. You get 3 Battle Pass missions each day.
+Guilds And Quests|/milestones gives points that unlock permanent bonuses.

@@ -19,7 +19,7 @@ jobs:
       - run: gradle build --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: elder-helper-jar
+          name: minebounds-jar
           path: build/libs/*.jar
           if-no-files-found: error
       - name: Publish the jar as a direct download
@@ -27,13 +27,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v2.0.0 >/dev/null 2>&1 || gh release create v2.0.0 --title "Elder Helper 2.0.0" --notes "Minecraft 26.4, NeoForge. Download the .jar below." --target "$GITHUB_SHA"
-          gh release upload v2.0.0 build/libs/*.jar --clobber
-      - name: Inspect
-        if: github.ref != 'refs/heads/main'
-        run: |
-          N=$(find ~/.gradle ~/.m2 build -name 'neoforge-26.4*universal*.jar' 2>/dev/null | head -1)
-          echo "JAR $N"
-          unzip -l "$N" | grep -E 'HudLayer|GuiLayer' | awk '{print $4}'
-          CP="$N:$(ls build/moddev/artifacts/*.jar | tr '\n' ':')"
-          for c in $(unzip -l "$N" | grep -E 'HudLayer[A-Za-z]*\.class|GuiLayer[A-Za-z]*\.class' | awk '{print $4}' | sed 's/\.class//' | tr '/' '.'); do javap -cp "$CP" "$c"; done
+          gh release view v3.0.0 >/dev/null 2>&1 || gh release create v3.0.0 --title "Minebounds 3.0.0" --notes "Minecraft 26.4, NeoForge. Download the .jar below." --target "$GITHUB_SHA"
+          gh release upload v3.0.0 build/libs/*.jar --clobber

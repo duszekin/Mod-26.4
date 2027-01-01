@@ -10,6 +10,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientChatEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -26,17 +27,21 @@ public final class ElderHelper {
     static Guide guide;
     static Timers timers;
     static Treasure treasure;
+    static Steps steps;
 
     public ElderHelper(IEventBus modBus) {
         settings = new Settings();
         guide = new Guide(settings);
         timers = new Timers(settings);
         treasure = new Treasure(settings);
+        steps = new Steps(settings);
 
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.registerCategory(CATEGORY);
             event.register(OPEN_MENU);
         });
+        modBus.addListener((RegisterHudLayersEvent event) ->
+            event.registerAboveAll(Identifier.fromNamespaceAndPath("elderhelper", "info"), Hud::render));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre event) -> treasure.beforeTick(Minecraft.getInstance()));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             Minecraft mc = Minecraft.getInstance();
@@ -53,7 +58,7 @@ public final class ElderHelper {
 
     static void say(String text) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("[Elder] " + text));
+        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("[Minebounds] " + Text.title(text)));
     }
 
     /** Chat shortcuts. Returns true if the line was a mod command and must not reach the server. */
@@ -62,6 +67,7 @@ public final class ElderHelper {
         String arg = p.length > 1 ? p[1].trim() : "";
         switch (p[0].toLowerCase(Locale.ROOT)) {
             case "!elder" -> timers.print();
+            case "!mapinfo" -> treasure.describeHeld(Minecraft.getInstance());
             case "!go" -> guide.go(Guide.key(arg));
             case "!stop" -> guide.stop();
             case "!mark" -> guide.mark(Guide.key(arg));
