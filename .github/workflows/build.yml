@@ -22,3 +22,8 @@ jobs:
           name: elder-helper-jar
           path: build/libs/*.jar
           if-no-files-found: error
+      - name: Show game class signatures if the build fails
+        if: failure()
+        run: |
+          JAR=$(ls build/moddev/artifacts/*.jar | grep -v -e sources -e resources | head -1)
+          javap -cp "$JAR" 'com.mojang.blaze3d.platform.InputConstants$Type' com.mojang.blaze3d.platform.InputConstants net.minecraft.client.gui.components.AbstractWidget net.minecraft.client.KeyMapping | grep -v -e 'KEY_F' -e NUMPAD
