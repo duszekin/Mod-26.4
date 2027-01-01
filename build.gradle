@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.150'
 }
 
-version = '5.0.0'
+version = '6.0.0'
 base { archivesName = 'minebounds' }
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
@@ -12,4 +12,15 @@ neoForge {
     version = '26.4.0.25-beta'
     runs { client { client() } }
     mods { elderhelper { sourceSet sourceSets.main } }
+}
+
+// the MP3 decoder is packed inside the mod jar
+repositories { mavenCentral() }
+configurations { shade }
+dependencies {
+    implementation 'javazoom:jlayer:1.0.1'
+    shade 'javazoom:jlayer:1.0.1'
+}
+jar {
+    from({ configurations.shade.collect { zipTree(it) } }) { exclude 'META-INF/**' }
 }

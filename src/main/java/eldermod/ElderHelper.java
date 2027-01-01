@@ -32,6 +32,8 @@ public final class ElderHelper {
     static Treasure treasure;
     static Steps steps;
     static Xp xp;
+    static Music music;
+    static Spotify spotify;
 
     public ElderHelper(IEventBus modBus) {
         settings = new Settings();
@@ -40,6 +42,8 @@ public final class ElderHelper {
         treasure = new Treasure(settings);
         steps = new Steps(settings);
         xp = new Xp(settings);
+        music = new Music(settings);
+        spotify = new Spotify(settings);
 
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.registerCategory(CATEGORY);
@@ -57,6 +61,7 @@ public final class ElderHelper {
             guide.tick(mc);
             treasure.afterTick(mc);
             settings.tick();
+            spotify.tick();
         });
         NeoForge.EVENT_BUS.addListener((ClientChatEvent event) -> {
             if (command(event.getMessage().trim())) event.setCanceled(true);

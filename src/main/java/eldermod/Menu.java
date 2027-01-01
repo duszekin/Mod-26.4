@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 /** The menu opened with B. Buttons are drawn by the mod so they follow the chosen colours. */
 final class Menu extends Screen {
-    private static final String[] TABS = {"Timers", "Mobs", "NPCs", "Places", "Next Step", "Progress", "Pickaxe", "Wiki", "Treasure", "Recipes", "Settings"};
+    private static final String[] TABS = {"Timers", "Mobs", "NPCs", "Places", "Next Step", "Progress", "Pickaxe", "Wiki", "Treasure", "Recipes", "Music", "Settings"};
     private static final String[] STYLES = {"", "melee", "ranged", "magic"};
     private static final int GREY = 0xFFA8ACB8, GREEN = 0xFF6CE66C, ROW = 0x28FFFFFF, HOVER = 0x50FFFFFF;
 
@@ -91,7 +91,11 @@ final class Menu extends Screen {
                     v -> treasure.set(kind, treasure.need(kind), parse(v)));
             }
             case 9 -> searchBox(cx, cw, "Search Item Or Material");
-            case 10 -> box(cx + 70, py + 206, cw - 70, settings.get("sound.id", "minecraft:entity.experience_orb.pickup"),
+            case 10 -> {
+                if (spotifySource()) box(cx + 60, py + 78, cw - 60, settings.get("spotify.client", ""),
+                    v -> settings.set("spotify.client", v.trim())).setMaxLength(64);
+            }
+            case 11 -> box(cx + 70, py + 206, cw - 70, settings.get("sound.id", "minecraft:entity.experience_orb.pickup"),
                 v -> settings.set("sound.id", v.trim())).setMaxLength(100);
             default -> {
             }
@@ -216,6 +220,7 @@ final class Menu extends Screen {
             case 7 -> wiki(g);
             case 8 -> treasureTab(g);
             case 9 -> recipes(g);
+            case 10 -> music(g);
             default -> settingsTab(g);
         }
         super.extractRenderState(g);
@@ -384,6 +389,75 @@ final class Menu extends Screen {
             cx, py + 186, cw, Theme.accent(settings));
         label(g, "Estimate with level 100 enchants and no mutations", cx, py + ph - 28, cw, GREY);
         label(g, "Prestige and rank come from the Progress tab", cx, py + ph - 16, cw, GREY);
+    }
+
+    private boolean spotifySource() {
+        return "true".equals(settings.get("music.spotify", "false"));
+    }
+
+    private void music(GuiGraphicsExtractor g) {
+        boolean spotifyTab = spotifySource();
+        button(g, "My Files", cx, py + 26, 70, 16, !spotifyTab, () -> {
+            settings.set("music.spotify", false);
+            rebuildWidgets();
+        });
+        button(g, "Spotify", cx + 72, py + 26, 70, 16, spotifyTab, () -> {
+            settings.set("music.spotify", true);
+            page = 0;
+            rebuildWidgets();
+        });
+        boolean onScreen = "true".equals(settings.get("hud.music", "false"));
+        button(g, onScreen ? "On Screen: On" : "On Screen: Off", cx + cw - 90, py + 26, 90, 16, onScreen,
+            () -> settings.set("hud.music", !onScreen));
+        int volume = settings.number("music.volume", 60);
+
+        if (!spotifyTab) {
+            Music music = ElderHelper.music;
+            button(g, "<<", cx, py + 46, 26, music::previous);
+            button(g, music.playing() ? "Pause" : "Play", cx + 28, py + 46, 40, music::toggle);
+            button(g, ">>", cx + 70, py + 46, 26, music::next);
+            button(g, "Stop", cx + 98, py + 46, 32, music::stop);
+            button(g, "-", cx + 134, py + 46, 16, () -> settings.set("music.volume", Math.max(0, volume - 10)));
+            label(g, volume + "%", cx + 153, py + 50, 28, Theme.text(settings));
+            button(g, "+", cx + 182, py + 46, 16, () -> settings.set("music.volume", Math.min(100, volume + 10)));
+            button(g, "Folder", cx + cw - 44, py + 46, 44, music::openFolder);
+            button(g, settings.on("music.shuffle") ? "Shuffle: On" : "Shuffle: Off", cx, py + 64, 78,
+                () -> settings.toggle("music.shuffle"));
+            label(g, music.nowPlaying().isEmpty() ? "Nothing Playing" : "Playing: " + music.nowPlaying(),
+                cx + 82, py + 68, cw - 82, Theme.accent(settings));
+            List<String> songs = music.songs();
+            if (songs.isEmpty()) {
+                label(g, "Press Folder, drop in MP3, OGG or WAV files,", cx, py + 90, cw, Theme.text(settings));
+                label(g, "then open this tab again.", cx, py + 102, cw, Theme.text(settings));
+                return;
+            }
+            int size = Math.max(1, (ph - 108) / 18);
+            int from = paging(g, songs.size(), size);
+            for (int i = from; i < Math.min(songs.size(), from + size); i++) {
+                int index = i;
+                button(g, songs.get(i), cx, py + 84 + (i - from) * 18, cw, 16,
+                    songs.get(i).equals(music.current()), () -> music.play(index));
+            }
+            return;
+        }
+
+        Spotify spotify = ElderHelper.spotify;
+        label(g, "Needs Spotify Premium. Make an app at developer.spotify.com", cx, py + 50, cw, GREY);
+        label(g, "and give it this Redirect URI, then paste its Client ID:", cx, py + 62, cw, GREY);
+        label(g, "Client ID", cx, py + 83, 58, GREY);
+        g.text(font, Spotify.REDIRECT, cx, py + 100, Theme.accent(settings), true);
+        button(g, "Copy Address", cx + cw - 80, py + 96, 80, spotify::copyRedirect);
+        button(g, spotify.connected() ? "Reconnect" : "Connect", cx, py + 116, 80, spotify::login);
+        button(g, "Log Out", cx + 84, py + 116, 60, spotify::logout);
+        label(g, spotify.status(), cx, py + 140, cw, Theme.text(settings));
+        if (!spotify.connected()) return;
+        label(g, spotify.nowPlaying().isEmpty() ? "Nothing Playing" : spotify.nowPlaying(), cx, py + 154, cw,
+            Theme.accent(settings));
+        button(g, "<<", cx, py + 170, 30, spotify::previous);
+        button(g, spotify.playing() ? "Pause" : "Play", cx + 32, py + 170, 44, spotify::toggle);
+        button(g, ">>", cx + 78, py + 170, 30, spotify::next);
+        button(g, "Vol -", cx + 114, py + 170, 36, () -> spotify.volume(-10));
+        button(g, "Vol +", cx + 152, py + 170, 36, () -> spotify.volume(10));
     }
 
     private void wiki(GuiGraphicsExtractor g) {
