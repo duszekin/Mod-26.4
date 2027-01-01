@@ -1,0 +1,30 @@
+plugins { id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT' }
+
+version = '7.1.0'
+base { archivesName = 'minebounds-fabric' }
+java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// the features are shared with the NeoForge build; only the entry point and config folder differ
+sourceSets {
+    main {
+        java { srcDir '../src/main/java' }
+        resources {
+            srcDir '../src/main/resources'
+            exclude 'META-INF/neoforge.mods.toml'
+        }
+    }
+}
+
+repositories { mavenCentral() }
+configurations { shade }
+dependencies {
+    minecraft 'com.mojang:minecraft:26.4.1'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.170.1+26.4.1'
+    implementation 'javazoom:jlayer:1.0.1'
+    shade 'javazoom:jlayer:1.0.1'
+}
+jar {
+    from({ configurations.shade.collect { zipTree(it) } }) { exclude 'META-INF/**' }
+}

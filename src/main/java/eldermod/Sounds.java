@@ -5,7 +5,6 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.neoforged.fml.loading.FMLPaths;
 
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
@@ -61,7 +60,7 @@ final class Sounds {
     }
 
     private static void playFile(float volume) {
-        Path file = FMLPaths.CONFIGDIR.get().resolve("minebounds-ping.wav");
+        Path file = Platform.configDir().resolve("minebounds-ping.wav");
         if (!Files.exists(file)) {
             ElderHelper.say("Put a WAV file named minebounds-ping.wav in your config folder");
             return;

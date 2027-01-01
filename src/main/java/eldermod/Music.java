@@ -6,7 +6,6 @@ import javazoom.jl.decoder.Header;
 import javazoom.jl.decoder.SampleBuffer;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.Blaze3D;
-import net.neoforged.fml.loading.FMLPaths;
 import org.lwjgl.stb.STBVorbis;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -35,7 +34,7 @@ final class Music {
     private record Pcm(byte[] data, float rate, int channels) {}
 
     private final Settings settings;
-    private final Path folder = FMLPaths.CONFIGDIR.get().resolve("minebounds-music");
+    private final Path folder = Platform.configDir().resolve("minebounds-music");
     private List<String> songs = List.of();
     private long scanned;
     private String current = "";

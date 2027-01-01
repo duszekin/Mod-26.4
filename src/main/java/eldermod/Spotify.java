@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.Blaze3D;
-import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -36,7 +35,7 @@ final class Spotify {
     private record Reply(int code, String body) {}
 
     private final Settings settings;
-    private final Path file = FMLPaths.CONFIGDIR.get().resolve("minebounds-spotify.txt");
+    private final Path file = Platform.configDir().resolve("minebounds-spotify.txt");
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "Minebounds Spotify");
         t.setDaemon(true);

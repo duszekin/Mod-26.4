@@ -1,6 +1,5 @@
 package eldermod;
 
-import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -12,7 +11,7 @@ import java.util.Properties;
 /** Everything the player can change, saved in config/elderhelper.properties. */
 final class Settings {
     final Properties data = new Properties();
-    private final Path file = FMLPaths.CONFIGDIR.get().resolve("elderhelper.properties");
+    private final Path file = Platform.configDir().resolve("elderhelper.properties");
     private boolean dirty;
     private int ticks;
 

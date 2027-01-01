@@ -3,8 +3,9 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.150'
 }
 
-version = '7.0.0'
-base { archivesName = 'minebounds' }
+version = '7.1.0'
+base { archivesName = 'minebounds-neoforge' }
+sourceSets.main.java.srcDir 'src/neoforge/java'
 java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
