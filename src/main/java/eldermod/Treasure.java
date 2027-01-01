@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -170,8 +171,13 @@ final class Treasure {
 
     /** How full the drawn bar is, which the server puts in its colour's red. */
     private static double bar(Component line) {
-        return line.visit((style, text) -> text.chars().anyMatch(c -> TreasureMath.BARS.indexOf(c) >= 0) && style.getColor() != null
-            ? Optional.of((style.getColor().getValue() >> 16 & 255) / 255.0) : Optional.<Double>empty(), Style.EMPTY).orElse(-1.0);
+        FormattedText.StyledContentConsumer<Double> find = (Style style, String text) -> {
+            if (style.getColor() == null || text.chars().noneMatch(c -> TreasureMath.BARS.indexOf(c) >= 0)) {
+                return Optional.empty();
+            }
+            return Optional.of((style.getColor().getValue() >> 16 & 255) / 255.0);
+        };
+        return line.visit(find, Style.EMPTY).orElse(-1.0);
     }
 
     private static TreasureMath.Reading read(ItemStack stack) {
