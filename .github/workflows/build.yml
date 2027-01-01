@@ -33,9 +33,9 @@ jobs:
         if: always()
         run: |
           for J in build/moddev/artifacts/*.jar; do
-            javap -constants -cp $J net.minecraft.client.gui.GuiPipeline | sed 's/^/INSPECT /'
-            unzip -l $J | grep -E "net/minecraft/client/renderer/texture/[A-Za-z]*\.class" | awk '{print "INSPECT", $4}'
-            javap -cp $J net.minecraft.client.renderer.texture.TextureManager | sed 's/^/INSPECT /'
-            javap -cp $J com.mojang.blaze3d.platform.NativeImage | grep -E "NativeImage\(|setPixel" | sed 's/^/INSPECT /'
-            for c in $(unzip -l $J | grep -oE "net/minecraft/client/renderer/texture/[A-Za-z]*(Dynamic|Native|Image)[A-Za-z]*Texture[A-Za-z]*\.class" | sed 's/.class//;s#/#.#g'); do javap -cp $J $c | sed 's/^/INSPECT /'; done
+            unzip -l $J | grep -qE "MapTextureManager" || continue
+            CP="$J:$(find ~/.gradle ~/.m2 -name '*.jar' 2>/dev/null | grep -iE "renderpearl|blaze" | tr '\n' ':')"
+            unzip -l $J | grep -E "MapTextureManager|renderpearl/api/textures|renderpearl/api/device/GpuDevice|RenderSystem\.class|SamplerCache" | awk '{print "INSPECT", $4}'
+            javap -c -p -cp $CP 'net.minecraft.client.resources.MapTextureManager$MapInstance' | grep -E "public|private|void |invoke|getstatic|ldc|bipush|sipush|iconst" | sed 's/^/INSPECT /'
+            javap -cp $CP net.minecraft.client.renderer.texture.TextureHandle com.mojang.blaze3d.systems.RenderSystem | grep -E "interface|class|getDevice|getSampler|TextureHandle|texture|Texture|Sampler" | sed 's/^/INSPECT /'
           done
