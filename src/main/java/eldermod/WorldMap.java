@@ -206,6 +206,40 @@ final class WorldMap {
         g.fill(x - 1, y - 1, x + 2, y + 2, 0xFFFFFFFF);
     }
 
+    /** A waypoint marker in the chosen shape, outlined in black. */
+    static void marker(GuiGraphicsExtractor g, int x, int y, int colour, int r, int shape) {
+        shape(g, x, y, 0xFF000000, r + 1, shape);
+        shape(g, x, y, 0xFF000000 | colour, r, shape);
+    }
+
+    private static void shape(GuiGraphicsExtractor g, int x, int y, int colour, int r, int shape) {
+        switch (shape) {
+            case 1 -> {
+                for (int i = -r - 1; i <= r + 1; i++) {
+                    int half = r + 1 - Math.abs(i);
+                    g.fill(x - half, y + i, x + half + 1, y + i + 1, colour);
+                }
+            }
+            case 2 -> {
+                for (int i = -r; i <= r; i++) {
+                    g.fill(x + i, y + i, x + i + 2, y + i + 1, colour);
+                    g.fill(x - i - 1, y + i, x - i + 1, y + i + 1, colour);
+                }
+            }
+            case 3 -> {
+                g.fill(x - r, y - r - 1, x + r + 1, y - r + 1, colour);
+                g.fill(x - r, y + r, x + r + 1, y + r + 2, colour);
+                g.fill(x - r - 1, y - r, x - r + 1, y + r + 1, colour);
+                g.fill(x + r, y - r, x + r + 2, y + r + 1, colour);
+            }
+            case 4 -> {
+                g.fill(x - 1, y - r * 2, x, y + 2, colour);
+                g.fill(x, y - r * 2, x + r + 2, y - r / 2, colour);
+            }
+            default -> g.fill(x - r, y - r, x + r + 1, y + r + 1, colour);
+        }
+    }
+
     static void pin(GuiGraphicsExtractor g, int x, int y, int colour, int r) {
         g.fill(x - r - 1, y - r - 1, x + r + 2, y + r + 2, 0xFF000000);
         g.fill(x - r, y - r, x + r + 1, y + r + 1, 0xFF000000 | colour);

@@ -10,9 +10,10 @@ import java.util.List;
 /** The player's own markers, shared with the Places tab and the !mark command. */
 final class Waypoints {
     static final int[] COLOURS = {0xFF5555, 0xFFAA00, 0xFFFF55, 0x55FF55, 0x55FFFF, 0x5588FF, 0xFF55FF, 0xFFFFFF};
+    static final String[] SHAPES = {"Square", "Diamond", "Cross", "Ring", "Flag"};
     private static int ticks;
 
-    record Point(String key, String name, int x, int y, int z, int colour) {}
+    record Point(String key, String name, int x, int y, int z, int colour, int shape, boolean hidden) {}
 
     static List<Point> all() {
         Settings s = ElderHelper.settings;
@@ -23,7 +24,9 @@ final class Waypoints {
             String[] at = s.data.getProperty(key).split(",");
             try {
                 out.add(new Point(key, Guide.pretty(k[1]), Integer.parseInt(at[0]), Integer.parseInt(at[1]),
-                    Integer.parseInt(at[2]), COLOURS[Theme.pick(s, "wpc." + key, 0, COLOURS.length)]));
+                    Integer.parseInt(at[2]), COLOURS[Theme.pick(s, "wpc." + key, 0, COLOURS.length)],
+                    Theme.pick(s, "wps." + key, Theme.pick(s, "minimap.shape", 0, SHAPES.length), SHAPES.length),
+                    "true".equals(s.get("wph." + key, "false"))));
             } catch (RuntimeException e) {
                 // a hand-edited entry that cannot be read is skipped
             }
@@ -47,7 +50,17 @@ final class Waypoints {
         s.set("wpc." + p.key(), (Theme.pick(s, "wpc." + p.key(), 0, COLOURS.length) + 1) % COLOURS.length);
     }
 
+    static void nextShape(Point p) {
+        ElderHelper.settings.set("wps." + p.key(), (p.shape() + 1) % SHAPES.length);
+    }
+
+    static void hide(Point p) {
+        ElderHelper.settings.set("wph." + p.key(), !p.hidden());
+    }
+
     static void remove(Point p) {
+        ElderHelper.settings.remove("wps." + p.key());
+        ElderHelper.settings.remove("wph." + p.key());
         ElderHelper.settings.remove(p.key());
         ElderHelper.settings.remove("wpc." + p.key());
     }

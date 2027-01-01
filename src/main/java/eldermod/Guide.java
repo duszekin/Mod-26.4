@@ -2,6 +2,7 @@ package eldermod;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 
 import java.io.*;
@@ -119,6 +120,59 @@ final class Guide {
         else settings.set("fav." + name, true);
     }
 
+    private static final String[] TRAIL_STYLES = {"Serpent", "Twin Helix", "Comets", "Simple"};
+
+    static String[] trailStyles() {
+        return TRAIL_STYLES;
+    }
+
+    private void dust(Minecraft client, int index, float size, double x, double y, double z) {
+        client.level.addParticle(new DustParticleOptions(Theme.trail(settings, index), size), x, y, z, 0, 0, 0);
+    }
+
+    /** A stream that flows towards the target, with a beacon and spinning rings at the end. */
+    private void trail(Minecraft client, double fx, double fz, double dist) {
+        var p = client.player;
+        int style = Theme.pick(settings, "trail.style", 0, TRAIL_STYLES.length);
+        float size = Theme.trailSize(settings);
+        double time = ticks * 0.05, reach = Math.min(16, dist), y = p.getY() + 0.6;
+        // sideways from the way you need to go
+        double sx = -fz, sz = fx;
+        if (ticks % 2 == 0) {
+            for (double at = 1.5 + time * 6 % 0.7; at < reach; at += 0.7) {
+                double phase = at * 0.9 - time * 7, side = 0, up = 0;
+                float pulse = size * (float) (1 + 0.45 * Math.sin(at * 1.4 - time * 12));
+                if (style == 0) {
+                    side = Math.sin(phase) * 0.45;
+                    up = Math.sin(phase * 0.5) * 0.2;
+                } else if (style == 1) {
+                    side = Math.sin(phase * 1.6) * 0.45;
+                    up = Math.cos(phase * 1.6) * 0.45;
+                    dust(client, (int) (at * 2) + 5, pulse * 0.8f, p.getX() + fx * at - sx * side, y - up,
+                        p.getZ() + fz * at - sz * side);
+                } else if (style == 2 && (at + reach - time * 9 % 4) % 4 > 1.6) continue;
+                dust(client, (int) (at * 2), pulse, p.getX() + fx * at + sx * side, y + up, p.getZ() + fz * at + sz * side);
+            }
+        }
+        // a bright spark that races ahead and starts over
+        double head = 1.5 + time * 11 % Math.max(1, reach - 1);
+        client.level.addParticle(ParticleTypes.END_ROD, p.getX() + fx * head, y + 0.2 * Math.sin(time * 9),
+            p.getZ() + fz * head, fx * 0.08, 0, fz * 0.08);
+        if (dist > 64 || ticks % 2 != 0) return;
+        double bx = target[0] + 0.5, by = target[1], bz = target[2] + 0.5;
+        for (int i = 0; i < 28; i++) {
+            double turn = time * 5 + i * 0.55;
+            double wide = 0.7 * (1 - i / 32.0);
+            dust(client, i, size * 1.3f, bx + Math.cos(turn) * wide, by + i * 0.45, bz + Math.sin(turn) * wide);
+        }
+        double ring = 0.6 + time * 2 % 1.8;
+        for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI / 8 + time;
+            dust(client, i, size, bx + Math.cos(a) * ring, by + 0.15, bz + Math.sin(a) * ring);
+        }
+        if (ticks % 8 == 0) client.level.addParticle(ParticleTypes.END_ROD, bx, by + 13, bz, 0, 0.12, 0);
+    }
+
     private List<int[]> all(String name) {
         List<int[]> list = new ArrayList<>(spots.getOrDefault(name, List.of()));
         for (String k : settings.data.stringPropertyNames()) {
@@ -188,7 +242,7 @@ final class Guide {
     }
 
     void tick(Minecraft client) {
-        if (target == null || client.player == null || client.level == null || ++ticks % 3 != 0) return;
+        if (target == null || client.player == null || client.level == null) return;
         var p = client.player;
         double dx = target[0] + 0.5 - p.getX(), dz = target[2] + 0.5 - p.getZ();
         double dist = Math.hypot(dx, dz);
@@ -197,19 +251,9 @@ final class Guide {
             target = null;
             return;
         }
-        // trail from the player towards the target
-        boolean trail = settings.on("trail");
-        for (int i = 2; trail && i <= Math.min(12, (int) dist); i++) {
-            client.level.addParticle(new DustParticleOptions(Theme.trail(settings, i), Theme.trailSize(settings)),
-                p.getX() + dx / dist * i, p.getY() + 0.5, p.getZ() + dz / dist * i, 0, 0, 0);
-        }
-        // pillar marking the exact spot once you are close
-        if (dist < 48) {
-            for (int i = 0; i < 24; i++) {
-                client.level.addParticle(new DustParticleOptions(Theme.trail(settings, i), Theme.trailSize(settings)),
-                    target[0] + 0.5, target[1] + i * 0.5, target[2] + 0.5, 0, 0, 0);
-            }
-        }
+        ticks++;
+        if (settings.on("trail")) trail(client, dx / Math.max(0.1, dist), dz / Math.max(0.1, dist), dist);
+        if (ticks % 3 != 0) return;
         double turn = ((Math.toDegrees(Math.atan2(-dx, dz)) - p.getYRot()) % 360 + 540) % 360 - 180;
         String way = Math.abs(turn) < 30 ? "ahead" : Math.abs(turn) > 150 ? "behind you" : turn > 0 ? "right" : "left";
         int up = target[1] - (int) Math.floor(p.getY());

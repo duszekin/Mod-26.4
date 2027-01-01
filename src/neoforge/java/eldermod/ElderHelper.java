@@ -38,14 +38,13 @@ public final class ElderHelper {
 
     static WorldMap map;
     static Remnants remnants;
+    static Boost boost;
     static Settings settings;
     static Guide guide;
     static Timers timers;
     static Treasure treasure;
-    static Steps steps;
     static Xp xp;
     static Music music;
-    static Spotify spotify;
     static Session session;
     static ServerData server;
 
@@ -54,14 +53,13 @@ public final class ElderHelper {
         guide = new Guide(settings);
         timers = new Timers(settings);
         treasure = new Treasure(settings);
-        steps = new Steps(settings);
         xp = new Xp(settings);
         music = new Music(settings);
-        spotify = new Spotify(settings);
         session = new Session();
         server = new ServerData(settings);
         map = new WorldMap();
         remnants = new Remnants();
+        boost = new Boost();
 
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.registerCategory(CATEGORY);
@@ -85,11 +83,12 @@ public final class ElderHelper {
             guide.tick(mc);
             treasure.afterTick(mc);
             settings.tick();
-            spotify.tick();
             server.tick(mc);
             map.tick(mc);
             Waypoints.tick(mc);
             remnants.tick(mc);
+            boost.tick(mc);
+            xp.alert(mc);
         });
         // read only: what the server already puts on the screen
         NeoForge.EVENT_BUS.addListener((ClientChatReceivedEvent.System event) ->

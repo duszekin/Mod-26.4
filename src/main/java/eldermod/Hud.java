@@ -24,7 +24,7 @@ final class Hud {
         XP("xp", "Prestige Progress", false, 1000, 250),
         SESSION("session", "This Session", false, 0, 20),
         STATS("stats", "Server Stats", false, 0, 550),
-        STEPS("steps", "Next Step", false, 500, 0),
+        BOOST("boost", "Boosters", true, 500, 0),
         MUSIC("music", "Current Song", false, 0, 750),
         COORDS("coords", "Coordinates", false, 1000, 750),
         GUIDE("guide", "Guide Target", false, 500, 120),
@@ -115,7 +115,7 @@ final class Hud {
                 case XP -> Items.NETHER_STAR;
                 case SESSION -> Items.DIAMOND_PICKAXE;
                 case STATS -> Items.EMERALD;
-                case STEPS -> Items.WRITABLE_BOOK;
+                case BOOST -> Items.EXPERIENCE_BOTTLE;
                 case MUSIC -> Items.JUKEBOX;
                 case COORDS -> Items.COMPASS;
                 case GUIDE -> Items.ENDER_EYE;
@@ -197,13 +197,13 @@ final class Hud {
             }
             case STATS -> ElderHelper.server.stats.forEach((name, stat) ->
                 out.add(new Row(name, stat.value() + (stat.gained().isEmpty() ? "" : "  " + stat.gained()), 0, -1)));
-            case STEPS -> {
-                var open = ElderHelper.steps.open();
-                if (!open.isEmpty()) out.add(Row.of(open.get(0).text()));
+            case BOOST -> {
+                for (int i = 0; i < Boost.KINDS.length; i++) {
+                    if (Boost.left(i) > 0) out.add(Row.of(Boost.KINDS[i] + " Boost", Timers.time(Boost.left(i))));
+                }
             }
             case MUSIC -> {
-                String song = "true".equals(s.get("music.spotify", "false")) && ElderHelper.spotify.connected()
-                    ? ElderHelper.spotify.nowPlaying() : ElderHelper.music.nowPlaying();
+                String song = ElderHelper.music.nowPlaying();
                 if (!song.isEmpty()) out.add(Row.of(song));
             }
             case COORDS -> {
@@ -336,11 +336,35 @@ final class Hud {
         double zoom = new double[] {0.5, 1, 2}[Theme.pick(s, "minimap.zoom", 1, 3)];
         ElderHelper.map.draw(g, x, y, size, size, player.getX(), player.getZ(), zoom);
         int half = size / 2, edge = half - 3;
-        for (Waypoints.Point p : Waypoints.all()) {
-            // waypoints off the map stick to its edge, pointing the way
-            int dx = (int) Math.max(-edge, Math.min(edge, (p.x() - player.getX()) * zoom));
-            int dz = (int) Math.max(-edge, Math.min(edge, (p.z() - player.getZ()) * zoom));
-            WorldMap.pin(g, x + half + dx, y + half + dz, p.colour(), 1);
+        int r = 1 + Theme.pick(s, "minimap.size", 0, 3), words = Theme.pick(s, "minimap.labels", 0, 4);
+        var font = Minecraft.getInstance().font;
+        if (s.on("minimap.waypoints")) {
+            for (Waypoints.Point p : Waypoints.all()) {
+                if (p.hidden()) continue;
+                double offX = (p.x() - player.getX()) * zoom, offZ = (p.z() - player.getZ()) * zoom;
+                boolean outside = Math.abs(offX) > edge || Math.abs(offZ) > edge;
+                if (outside && !s.on("minimap.edge")) continue;
+                // waypoints off the map stick to its edge, pointing the way
+                int dx = (int) Math.max(-edge, Math.min(edge, offX)), dz = (int) Math.max(-edge, Math.min(edge, offZ));
+                WorldMap.marker(g, x + half + dx, y + half + dz, p.colour(), r, p.shape());
+                if (words == 0 || outside) continue;
+                String text = words == 1 ? Text.title(p.name())
+                    : (int) Math.hypot(p.x() - player.getX(), p.z() - player.getZ()) + "m";
+                if (words == 3) text = Text.title(p.name()) + " " + text;
+                g.pose().pushMatrix();
+                g.pose().translate(x + half + dx, y + half + dz + r + 2);
+                g.pose().scale(0.6f, 0.6f);
+                g.centeredText(font, text, 0, 0, 0xFF000000 | p.colour());
+                g.pose().popMatrix();
+            }
+        }
+        if ("true".equals(s.get("minimap.mines", "false"))) {
+            for (Mines.Mine mine : Mines.ALL) {
+                int dx = (int) ((mine.x() - player.getX()) * zoom), dz = (int) ((mine.z() - player.getZ()) * zoom);
+                if (Math.abs(dx) < edge && Math.abs(dz) < edge) {
+                    WorldMap.pin(g, x + half + dx, y + half + dz, mine.unlocked() ? 0x6CE66C : 0x9BA0AE, 1);
+                }
+            }
         }
         WorldMap.arrow(g, x + half, y + half, player.getYRot());
         g.centeredText(Minecraft.getInstance().font, "N", x + half, y + 2, 0xFFFFFFFF);

@@ -24,15 +24,19 @@ final class Menu extends Screen {
     private static final String[] GROUP_ICONS = {"diamond_pickaxe", "compass", "nether_star", "anvil", "jukebox", "comparator"};
     private static final String[][] PAGES = {
         {"Timers", "Blocks", "Remnants"},
-        {"Mobs", "NPCs", "Places", "World Map"},
-        {"Progress", "Treasure", "Next Step"},
+        {"Mobs", "NPCs", "Places", "Minimap", "Map"},
+        {"Progress", "Treasure", "Strategy", "Boosters"},
         {"Pickaxe", "Recipes", "Wiki"},
         {"Music"},
-        {"Screen", "Look", "Alerts"}
+        {"Screen", "Look", "Decor", "Alerts"}
     };
     private static final String[] STYLES = {"", "melee", "ranged", "magic"};
     private static final String[] FILTERS = {"All", "Melee", "Ranged", "Magic", "Armour", "Potions", "Food", "Other"};
     private static final int RAIL = 56;
+    private static final String[] ROOMS = {"Compact", "Normal", "Large"};
+    private static final int[][] ROOM = {{370, 232}, {430, 256}, {500, 300}};
+    private static final String[] TOPICS = {"Gems", "Shards", "XP", "Prestige"};
+    private static final String[] ANIMATIONS = {"Zoom", "Slide", "Drop", "Off"};
     private static final int GREY = 0xFF9BA0AE, GREEN = 0xFF6CE66C, CARD = 0x16FFFFFF, HOVER = 0x2CFFFFFF;
 
     private record Hit(int x, int y, int w, int h, Runnable action) {}
@@ -45,7 +49,6 @@ final class Menu extends Screen {
     private final Settings settings = ElderHelper.settings;
     private final Guide guide = ElderHelper.guide;
     private final Treasure treasure = ElderHelper.treasure;
-    private final Steps steps = ElderHelper.steps;
     private final Xp xp = ElderHelper.xp;
     private final List<Hit> hits = new ArrayList<>();
     private final List<int[]> fields = new ArrayList<>();
@@ -58,6 +61,11 @@ final class Menu extends Screen {
     private Recipe open;
     private boolean editing;
     private int build;
+    private int topic, boost;
+    private String newName = "waypoint";
+    private float zoom = 1;
+    private int mx, my;
+    private long openedAt = System.currentTimeMillis(), closedAt;
     private String buildKey = "";
     private Builds.Result result;
 
@@ -76,8 +84,15 @@ final class Menu extends Screen {
 
     @Override
     protected void init() {
-        pw = Math.min(width - 12, 430);
-        ph = Math.min(height - 12, 256);
+        int room = Theme.pick(settings, "menu.room", 1, ROOMS.length);
+        float wanted = Math.max(70, Math.min(140, settings.number("menu.size", 100))) / 100f;
+        // never so big that the pages stop fitting on the screen
+        zoom = Math.min(wanted, Math.max(1, Math.min(width / 352f, height / 240f)));
+        int sw = (int) (width / zoom), sh = (int) (height / zoom);
+        // leave space at the sides for the charms when there is room
+        int sides = Decor.on(settings, "icons") && sw >= 410 ? 60 : 12;
+        pw = Math.min(sw - sides, ROOM[room][0]);
+        ph = Math.min(sh - 12, ROOM[room][1]);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
         cx = px + RAIL + 8;
@@ -99,10 +114,7 @@ final class Menu extends Screen {
             case "Recipes" -> {
                 if (open == null) searchBox(cx, top, cw, "Search Item Or Material");
             }
-            case "Next Step" -> box(cx + 48, top, 30, String.valueOf(steps.prestige()), v -> {
-                settings.set("prestige", parse(v));
-                page = 0;
-            });
+            case "Minimap" -> box(cx, top + 66, cw - 84, newName, v -> newName = v);
             case "Progress" -> {
                 if (editing) {
                     box(cx + 90, top + 20, 50, String.valueOf(xp.prestige()), v -> xp.setPrestige(parse(v)));
@@ -126,10 +138,6 @@ final class Menu extends Screen {
                     v -> settings.set("turbo.upgrades", Math.min(20, parse(v))));
                 box(cx + 186, top + 40, 24, String.valueOf(settings.number("turbo.speed", 8)),
                     v -> settings.set("turbo.speed", parse(v)));
-            }
-            case "Music" -> {
-                if (spotifySource()) box(cx + 56, top + 37, cw - 56, settings.get("spotify.client", ""),
-                    v -> settings.set("spotify.client", v.trim())).setMaxLength(64);
             }
             case "Alerts" -> box(cx + 52, top + 100, cw - 52,
                 settings.get("sound.id", "minecraft:entity.experience_orb.pickup"),
@@ -166,7 +174,7 @@ final class Menu extends Screen {
     }
 
     private void open(int group, int sub) {
-        if (PAGES[group][sub].equals("World Map")) {
+        if (PAGES[group][sub].equals("Map")) {
             Minecraft.getInstance().gui.setScreen(new MapScreen());
             return;
         }
@@ -213,7 +221,7 @@ final class Menu extends Screen {
     }
 
     private boolean over(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        return g.mouseX() >= x && g.mouseX() < x + w && g.mouseY() >= y && g.mouseY() < y + h;
+        return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
     private void card(GuiGraphicsExtractor g, int x, int y, int w, int h) {
@@ -283,6 +291,24 @@ final class Menu extends Screen {
         hits.clear();
         pages = 1;
         int accent = accent();
+        mx = (int) toMenuX(g.mouseX());
+        my = (int) toMenuY(g.mouseY());
+        int animation = Theme.pick(settings, "menu.animation", 0, ANIMATIONS.length);
+        float shown = animation == 3 ? 1 : Math.min(1, (System.currentTimeMillis() - openedAt) / 220f);
+        if (closedAt != 0) shown = Math.max(0, 1 - (System.currentTimeMillis() - closedAt) / 160f);
+        float ease = 1 - (1 - shown) * (1 - shown) * (1 - shown);
+        float grow = animation == 0 ? 0.6f + 0.4f * ease : 1;
+        float slideX = animation == 1 ? (1 - ease) * -width : 0, slideY = animation == 2 ? (1 - ease) * -height : 0;
+        g.pose().pushMatrix();
+        g.pose().translate(width / 2f + slideX, height / 2f + slideY + (animation == 0 ? (1 - ease) * 14 : 0));
+        g.pose().scale(zoom * grow, zoom * grow);
+        g.pose().translate(-width / 2f, -height / 2f);
+        // fully gone: nothing left to draw while the screen is about to close
+        if (closedAt != 0 && shown <= 0) {
+            g.pose().popMatrix();
+            return;
+        }
+        Decor.draw(g, settings, px, py, pw, ph);
         Ui.round(g, px - 1, py - 1, pw + 2, ph + 2, accent & 0x60FFFFFF);
         Ui.round(g, px, py, pw, ph, Theme.background(settings));
         Ui.round(g, px + 3, py + 3, RAIL - 2, ph - 6, 0x30000000);
@@ -326,7 +352,10 @@ final class Menu extends Screen {
             case "Places" -> places(g);
             case "Progress" -> progress(g);
             case "Treasure" -> treasureTab(g);
-            case "Next Step" -> nextStep(g);
+            case "Strategy" -> strategy(g);
+            case "Boosters" -> boosters(g);
+            case "Minimap" -> minimap(g);
+            case "Decor" -> decor(g);
             case "Pickaxe" -> pickaxe(g);
             case "Recipes" -> recipes(g);
             case "Wiki" -> wiki(g);
@@ -336,6 +365,27 @@ final class Menu extends Screen {
             default -> alerts(g);
         }
         super.extractRenderState(g);
+        g.pose().popMatrix();
+    }
+
+    private double toMenuX(double x) {
+        return (x - width / 2.0) / zoom + width / 2.0;
+    }
+
+    private double toMenuY(double y) {
+        return (y - height / 2.0) / zoom + height / 2.0;
+    }
+
+    /** Plays the closing animation first; the screen goes away in tick. */
+    @Override
+    public void onClose() {
+        if (Theme.pick(settings, "menu.animation", 0, ANIMATIONS.length) == 3) super.onClose();
+        else if (closedAt == 0) closedAt = System.currentTimeMillis();
+    }
+
+    @Override
+    public void tick() {
+        if (closedAt != 0 && System.currentTimeMillis() - closedAt >= 160) super.onClose();
     }
 
     // ---- mines ----
@@ -593,25 +643,109 @@ final class Menu extends Screen {
         }
     }
 
-    private void nextStep(GuiGraphicsExtractor g) {
-        label(g, "Prestige", cx + 2, top + 4, 46, GREY);
-        button(g, "Skip Older", cx + 82, top, 58, steps::skipOlder);
-        button(g, "Reset", cx + 142, top, 36, steps::reset);
-        button(g, "On Screen", cx + cw - 62, top, 62, 16, Hud.Box.STEPS.on(settings), () -> Hud.Box.STEPS.flip(settings));
-        List<Steps.Step> todo = steps.open();
-        if (todo.isEmpty()) label(g, "All done for your prestige!", cx, top + 26, cw, GREEN);
-        int y0 = top + 20, size = rows(y0, 40);
-        int from = paging(g, todo.size(), size);
-        for (int i = from; i < Math.min(todo.size(), from + size); i++) {
-            Steps.Step s = todo.get(i);
-            int y = y0 + (i - from) * 40;
-            card(g, cx, y, cw, 38);
-            big(g, String.valueOf(i + 1), cx + 7, y + 11, 1.5f, accent());
-            List<String> lines = wrap(s.text(), cw - 70);
-            for (int n = 0; n < Math.min(3, lines.size()); n++) {
-                label(g, lines.get(n), cx + 24, y + 4 + n * 11, cw - 68, white());
+    private void strategy(GuiGraphicsExtractor g) {
+        int w = (cw - 9) / 4;
+        for (int i = 0; i < TOPICS.length; i++) {
+            int index = i;
+            button(g, TOPICS[i], cx + i * (w + 3), top, w, 16, i == topic, () -> {
+                topic = index;
+                page = 0;
+            });
+        }
+        List<List<String>> tips = Guide.read("/strategies.txt").stream().filter(l -> l.startsWith(TOPICS[topic] + "|"))
+            .map(l -> wrap(l.substring(l.indexOf('|') + 1), cw - 30)).toList();
+        // fill each page with as many whole tips as fit
+        List<List<Integer>> sheets = new ArrayList<>();
+        int used = Integer.MAX_VALUE / 2, room = py + ph - 22 - (top + 20);
+        for (int i = 0; i < tips.size(); i++) {
+            int tall = tips.get(i).size() * 11 + 9;
+            if (used + tall > room) {
+                sheets.add(new ArrayList<>());
+                used = 0;
             }
-            button(g, "\u2714", cx + cw - 30, y + 11, 25, () -> steps.done(s));
+            sheets.get(sheets.size() - 1).add(i);
+            used += tall;
+        }
+        int from = paging(g, sheets.size(), 1);
+        if (topic < 3) {
+            button(g, "Best " + TOPICS[topic] + " Pickaxe", cx, py + ph - 18, 120, 14, false, () -> {
+                build = topic;
+                open(3, 0);
+            });
+        }
+        int y = top + 20;
+        for (int i : sheets.isEmpty() ? List.<Integer>of() : sheets.get(from)) {
+            int tall = tips.get(i).size() * 11 + 7;
+            card(g, cx, y, cw, tall);
+            label(g, String.valueOf(i + 1), cx + 6, y + 4, 14, accent());
+            for (int n = 0; n < tips.get(i).size(); n++) label(g, tips.get(i).get(n), cx + 22, y + 4 + n * 11, cw - 26, white());
+            y += tall + 2;
+        }
+    }
+
+    private void boosters(GuiGraphicsExtractor g) {
+        int w = (cw - 12) / 4;
+        for (int i = 0; i < Boost.KINDS.length; i++) {
+            int index = i, x = cx + i * (w + 4);
+            tile(g, x, top, w, 46, i == boost, () -> boost = index);
+            Ui.item(g, Ui.icon(Boost.ICONS[i]), x + (w - 16) / 2, top + 3);
+            g.centeredText(font, Boost.KINDS[i], x + w / 2, top + 21, i == boost ? 0xFFFFFFFF : GREY);
+            long left = Boost.left(i);
+            g.centeredText(font, left > 0 ? Timers.time(left) : "Off", x + w / 2, top + 33, left > 0 ? GREEN : GREY);
+        }
+        label(g, "Used a " + Boost.KINDS[boost] + " booster? Start it:", cx, top + 52, cw, GREY);
+        int[] minutes = {30, 60, 180};
+        String[] names = {"+30 Min", "+1 Hour", "+3 Hours", "Stop"};
+        for (int i = 0; i < names.length; i++) {
+            int index = i;
+            button(g, names[i], cx + i * (w + 4), top + 64, w, 18, false, () -> {
+                if (index == 3) Boost.stop(boost);
+                else Boost.add(boost, minutes[index]);
+            });
+        }
+        toggle(g, "Show On Screen", cx, top + 88, cw, Hud.Box.BOOST.on(settings), () -> Hud.Box.BOOST.flip(settings));
+        label(g, "It pauses while you are away.", cx, top + 112, cw, GREY);
+    }
+
+    // ---- minimap ----
+
+    private void choice(GuiGraphicsExtractor g, int x, int y, int w, String name, String[] values, String key, int fallback) {
+        int now = Theme.pick(settings, key, fallback, values.length);
+        tile(g, x, y, w, 20, false, () -> settings.set(key, (now + 1) % values.length));
+        label(g, name, x + 5, y + 6, w / 2, GREY);
+        right(g, values[now], x + w - 5, y + 6, accent());
+    }
+
+    private void minimap(GuiGraphicsExtractor g) {
+        int half = (cw - 4) / 2;
+        choice(g, cx, top, half, "Markers", new String[] {"Small", "Medium", "Big"}, "minimap.size", 0);
+        choice(g, cx + half + 4, top, half, "Shape", Waypoints.SHAPES, "minimap.shape", 0);
+        choice(g, cx, top + 22, half, "Labels", new String[] {"None", "Name", "Distance", "Both"}, "minimap.labels", 0);
+        choice(g, cx + half + 4, top + 22, half, "Zoom", new String[] {"Far", "Normal", "Near"}, "minimap.zoom", 1);
+        int third = (cw - 8) / 3;
+        button(g, "Minimap", cx, top + 45, third, 16, Hud.Box.MINIMAP.on(settings), () -> Hud.Box.MINIMAP.flip(settings));
+        button(g, "Far On Edge", cx + third + 4, top + 45, third, 16, settings.on("minimap.edge"),
+            () -> settings.toggle("minimap.edge"));
+        boolean mines = "true".equals(settings.get("minimap.mines", "false"));
+        button(g, "Show Mines", cx + (third + 4) * 2, top + 45, third, 16, mines, () -> settings.set("minimap.mines", !mines));
+        button(g, "Add Here", cx + cw - 80, top + 66, 80, () -> {
+            var player = Minecraft.getInstance().player;
+            if (player != null) Waypoints.add(newName, player.getBlockX(), player.getBlockY(), player.getBlockZ());
+        });
+        List<Waypoints.Point> points = Waypoints.all();
+        int y0 = top + 86, size = rows(y0, 20);
+        int from = paging(g, points.size(), size);
+        if (points.isEmpty()) label(g, "No waypoints yet. Name one and press Add Here.", cx, y0 + 4, cw, GREY);
+        for (int i = from; i < Math.min(points.size(), from + size); i++) {
+            Waypoints.Point p = points.get(i);
+            int y = y0 + (i - from) * 20;
+            card(g, cx, y, cw, 18);
+            WorldMap.marker(g, cx + 9, y + 9, p.colour(), 3, p.shape());
+            label(g, p.name(), cx + 18, y + 5, cw - 168, p.hidden() ? GREY : white());
+            button(g, "Colour", cx + cw - 146, y + 2, 42, 14, false, () -> Waypoints.nextColour(p));
+            button(g, "Shape", cx + cw - 102, y + 2, 38, 14, false, () -> Waypoints.nextShape(p));
+            button(g, p.hidden() ? "Show" : "Hide", cx + cw - 62, y + 2, 32, 14, false, () -> Waypoints.hide(p));
+            button(g, "X", cx + cw - 28, y + 2, 24, 14, false, () -> Waypoints.remove(p));
         }
     }
 
@@ -785,73 +919,36 @@ final class Menu extends Screen {
 
     // ---- music ----
 
-    private boolean spotifySource() {
-        return "true".equals(settings.get("music.spotify", "false"));
-    }
-
     private void music(GuiGraphicsExtractor g) {
-        boolean spotifyTab = spotifySource();
-        button(g, "My Files", cx, top, 70, 16, !spotifyTab, () -> {
-            settings.set("music.spotify", false);
-            rebuildWidgets();
-        });
-        button(g, "Spotify", cx + 72, top, 70, 16, spotifyTab, () -> {
-            settings.set("music.spotify", true);
-            page = 0;
-            rebuildWidgets();
-        });
-        boolean onScreen = "true".equals(settings.get("hud.music", "false"));
-        button(g, onScreen ? "On Screen: On" : "On Screen: Off", cx + cw - 90, top, 90, 16, onScreen,
-            () -> settings.set("hud.music", !onScreen));
+        Music music = ElderHelper.music;
         int volume = settings.number("music.volume", 60);
-
-        if (!spotifyTab) {
-            Music music = ElderHelper.music;
-            button(g, "<<", cx, top + 20, 26, music::previous);
-            button(g, music.playing() ? "Pause" : "Play", cx + 28, top + 20, 40, music::toggle);
-            button(g, ">>", cx + 70, top + 20, 26, music::next);
-            button(g, "Stop", cx + 98, top + 20, 32, music::stop);
-            button(g, "-", cx + 134, top + 20, 16, () -> settings.set("music.volume", Math.max(0, volume - 10)));
-            label(g, volume + "%", cx + 153, top + 24, 28, Theme.text(settings));
-            button(g, "+", cx + 182, top + 20, 16, () -> settings.set("music.volume", Math.min(100, volume + 10)));
-            button(g, "Folder", cx + cw - 44, top + 20, 44, music::openFolder);
-            button(g, settings.on("music.shuffle") ? "Shuffle: On" : "Shuffle: Off", cx, top + 38, 78,
-                () -> settings.toggle("music.shuffle"));
-            label(g, music.nowPlaying().isEmpty() ? "Nothing Playing" : "Playing: " + music.nowPlaying(),
-                cx + 82, top + 42, cw - 82, Theme.accent(settings));
-            List<String> songs = music.songs();
-            if (songs.isEmpty()) {
-                label(g, "Press Folder, drop in MP3, OGG or WAV files,", cx, top + 64, cw, Theme.text(settings));
-                label(g, "then open this tab again.", cx, top + 76, cw, Theme.text(settings));
-                return;
-            }
-            int size = rows(top + 58, 18);
-            int from = paging(g, songs.size(), size);
-            for (int i = from; i < Math.min(songs.size(), from + size); i++) {
-                int index = i;
-                button(g, songs.get(i), cx, top + 58 + (i - from) * 18, cw, 16,
-                    songs.get(i).equals(music.current()), () -> music.play(index));
-            }
+        card(g, cx, top, cw, 44);
+        Ui.item(g, Ui.icon("jukebox"), cx + 6, top + 5);
+        label(g, music.nowPlaying().isEmpty() ? "Nothing Playing" : music.nowPlaying(), cx + 28, top + 9, cw - 34, accent());
+        button(g, "<<", cx + 6, top + 25, 26, 15, false, music::previous);
+        button(g, music.playing() ? "Pause" : "Play", cx + 34, top + 25, 40, 15, false, music::toggle);
+        button(g, ">>", cx + 76, top + 25, 26, 15, false, music::next);
+        button(g, "Stop", cx + 104, top + 25, 32, 15, false, music::stop);
+        button(g, "-", cx + 142, top + 25, 16, 15, false, () -> settings.set("music.volume", Math.max(0, volume - 10)));
+        label(g, volume + "%", cx + 161, top + 29, 28, white());
+        button(g, "+", cx + 190, top + 25, 16, 15, false, () -> settings.set("music.volume", Math.min(100, volume + 10)));
+        int half = (cw - 4) / 2;
+        toggle(g, "Shuffle", cx, top + 48, half, settings.on("music.shuffle"), () -> settings.toggle("music.shuffle"));
+        toggle(g, "Show On Screen", cx + half + 4, top + 48, half, Hud.Box.MUSIC.on(settings),
+            () -> Hud.Box.MUSIC.flip(settings));
+        button(g, "Open Music Folder", cx, top + 70, cw, music::openFolder);
+        List<String> songs = music.songs();
+        if (songs.isEmpty()) {
+            label(g, "Drop in MP3, OGG or WAV files, then reopen.", cx, top + 92, cw, GREY);
             return;
         }
-
-        Spotify spotify = ElderHelper.spotify;
-        label(g, "Needs Spotify Premium. Make an app at developer.spotify.com", cx, top + 19, cw, GREY);
-        label(g, "and give it this Redirect URI, then paste its Client ID:", cx, top + 27, cw, GREY);
-        label(g, "Client ID", cx, top + 41, 58, GREY);
-        g.text(font, Spotify.REDIRECT, cx, top + 59, Theme.accent(settings), true);
-        button(g, "Copy Address", cx + cw - 80, top + 55, 80, spotify::copyRedirect);
-        button(g, spotify.connected() ? "Reconnect" : "Connect", cx, top + 74, 80, spotify::login);
-        button(g, "Log Out", cx + 84, top + 74, 60, spotify::logout);
-        label(g, spotify.status(), cx, top + 94, cw, Theme.text(settings));
-        if (!spotify.connected()) return;
-        label(g, spotify.nowPlaying().isEmpty() ? "Nothing Playing" : spotify.nowPlaying(), cx, top + 108, cw,
-            Theme.accent(settings));
-        button(g, "<<", cx, top + 124, 30, spotify::previous);
-        button(g, spotify.playing() ? "Pause" : "Play", cx + 32, top + 124, 44, spotify::toggle);
-        button(g, ">>", cx + 78, top + 124, 30, spotify::next);
-        button(g, "Vol -", cx + 114, top + 124, 36, () -> spotify.volume(-10));
-        button(g, "Vol +", cx + 152, top + 124, 36, () -> spotify.volume(10));
+        int size = rows(top + 90, 18);
+        int from = paging(g, songs.size(), size);
+        for (int i = from; i < Math.min(songs.size(), from + size); i++) {
+            int index = i;
+            button(g, songs.get(i), cx, top + 90 + (i - from) * 18, cw, 16,
+                songs.get(i).equals(music.current()), () -> music.play(index));
+        }
     }
 
     // ---- settings ----
@@ -914,15 +1011,49 @@ final class Menu extends Screen {
         setting(g, 3, "Opacity", Theme.OPACITY[opacity] + "%",
             () -> settings.set("opacity", (opacity + 1) % Theme.OPACITY.length));
         cycle(g, 4, "Trail", Theme.TRAIL_NAMES, "trail.color", 0);
-        cycle(g, 5, "Smoke Size", Theme.SIZE_NAMES, "trail.size", 1);
-        flip(g, 6, "Smoke Trail", "trail");
-        flip(g, 7, "Screen Display", "hud.visible");
-        button(g, "Reset Look", cx, top + 92, cw, () -> {
+        cycle(g, 5, "Trail Style", Guide.trailStyles(), "trail.style", 0);
+        cycle(g, 6, "Trail Size", Theme.SIZE_NAMES, "trail.size", 1);
+        flip(g, 7, "Guide Trail", "trail");
+        cycle(g, 8, "Animation", ANIMATIONS, "menu.animation", 0);
+        cycle(g, 9, "Room", ROOMS, "menu.room", 1);
+
+        int size = Math.max(70, Math.min(140, settings.number("menu.size", 100)));
+        card(g, cx, top + 112, cw, 20);
+        label(g, "Menu Size", cx + 6, top + 118, 60, GREY);
+        label(g, size + "%" + (zoom * 100 < size - 1 ? " (screen fits " + Math.round(zoom * 100) + "%)" : ""),
+            cx + 70, top + 118, cw - 128, accent());
+        button(g, "-", cx + cw - 46, top + 114, 20, 16, false, () -> resize(size - 10));
+        button(g, "+", cx + cw - 22, top + 114, 20, 16, false, () -> resize(size + 10));
+        button(g, "Reset Look", cx, top + 134, cw, () -> {
             for (String key : new String[] {"accent", "background", "text", "opacity", "trail.color", "trail.size",
-                "hud.size"}) settings.remove(key);
+                "trail.style", "menu.size", "menu.room", "menu.animation", "hud.size"}) settings.remove(key);
             for (Hud.Box box : Hud.Box.values()) box.reset(settings);
+            rebuildWidgets();
         });
-        label(g, "Keys can be changed in Options, Controls.", cx, top + 114, cw, GREY);
+    }
+
+    private void resize(int size) {
+        settings.set("menu.size", Math.max(70, Math.min(140, size)));
+        rebuildWidgets();
+    }
+
+    private void decor(GuiGraphicsExtractor g) {
+        label(g, "Decorations around the menu. Mix any of them.", cx, top + 2, cw, GREY);
+        int half = (cw - 4) / 2;
+        for (int i = 0; i < Decor.PARTS.length; i++) {
+            String[] part = Decor.PARTS[i];
+            boolean on = Decor.on(settings, part[0]);
+            toggle(g, part[1], cx + (i % 2) * (half + 4), top + 16 + (i / 2) * 22, half, on,
+                () -> settings.set("decor." + part[0], !on));
+        }
+        int colour = Theme.pick(settings, "decor.colour", 0, Theme.ACCENT_NAMES.length + 1);
+        button(g, "Colour: " + (colour == 0 ? "Same As Menu" : Theme.ACCENT_NAMES[colour - 1]), cx, top + 86, cw, 18, false,
+            () -> settings.set("decor.colour", (colour + 1) % (Theme.ACCENT_NAMES.length + 1)));
+        choice(g, cx, top + 108, half, "Amount", Decor.AMOUNTS, "decor.amount", 1);
+        choice(g, cx + half + 4, top + 108, half, "Charms", Decor.CHARMS, "decor.charms", 0);
+        button(g, "All Off", cx, top + 132, cw, () -> {
+            for (String[] part : Decor.PARTS) settings.set("decor." + part[0], false);
+        });
     }
 
     private void alerts(GuiGraphicsExtractor g) {
@@ -942,19 +1073,22 @@ final class Menu extends Screen {
         });
         flip(g, 4, "Map Text", "hud.treasure");
         flip(g, 5, "Action Bar %", "treasure.actionbar");
-        label(g, "Custom sound, picked with Ping: Custom", cx, top + 88, cw, GREY);
+        flip(g, 6, "Prestige Ready", "xp.ready");
+        label(g, "Custom sound, picked with Ping: Custom", cx, top + 90, cw, GREY);
         label(g, "Sound ID", cx + 2, top + 104, 48, white());
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        if (closedAt != 0) return true;
+        double x = toMenuX(event.x()), y = toMenuY(event.y());
         for (Hit h : List.copyOf(hits)) {
-            if (event.x() >= h.x() && event.x() < h.x() + h.w() && event.y() >= h.y() && event.y() < h.y() + h.h()) {
+            if (x >= h.x() && x < h.x() + h.w() && y >= h.y() && y < h.y() + h.h()) {
                 h.action().run();
                 return true;
             }
         }
-        return super.mouseClicked(event, doubled);
+        return super.mouseClicked(new MouseButtonEvent(x, y, event.buttonInfo()), doubled);
     }
 
     @Override

@@ -89,6 +89,17 @@ final class Xp {
         return all;
     }
 
+    private long alerted;
+
+    /** Says once in a while that the last bar is full, so XP is not wasted. */
+    void alert(net.minecraft.client.Minecraft mc) {
+        if (mc.level == null || !settings.on("xp.ready") || !settings.data.containsKey("xp.rank") || prestige() >= 40) return;
+        if (rank() < ranks() - 1 || done() < needed(rank()) || System.currentTimeMillis() - alerted < 600_000) return;
+        alerted = System.currentTimeMillis();
+        ElderHelper.say("Your last XP bar looks full. Check /xpinfo and prestige");
+        Sounds.ping(settings, "");
+    }
+
     void fromServer(int done, int need) {
         if (done != done()) setDone(done);
         if (need != settings.number("xp.need", 0) || settings.number("xp.need.rank", -1) != prestige() * 100 + rank()) {

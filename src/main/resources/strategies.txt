@@ -1,0 +1,24 @@
+Gems|Sell to the Travelling Banker for 10% more than /sell. A Rogue Banker pays 50% more for blocks you mined, an Enchanted one 100% more.
+Gems|A Gem Booster doubles sell gems. Fill your Backpack, start the booster, then sell.
+Gems|Elder Mines have better blocks than mine Z. Go whenever one you can enter is open.
+Gems|From Prestige 2, the Millennium Mine opens one weekend a week. Arrive with a nearly full turbo bar.
+Gems|From Prestige 5, Deadlands blocks sell for up to 2.5x. Players can attack you there, so bring pouches.
+Gems|Jeweller's Contracts pay gems. Use a Contract Quill (+75%) just before claiming.
+Gems|Speculator and Collector also pay gems while you mine.
+Shards|Only your own hits find shards (250 to 750 a time). Never stop mining to watch blasts.
+Shards|Stonecutter's Contracts pay shards. Keep one signed with a treasure map, they fill together.
+Shards|Stack a Shard Booster, a fruit and your pet on the same mining session.
+Shards|Fortune is a strong first enchantment. Every tenth level adds about six times a normal level.
+Shards|From Prestige 15, Shimmer Mine crystals sell for shards.
+Shards|Save shards before mutating. A Reset Stone (750 MineBucks) gives back 85% of level costs.
+XP|Mine the best mine you can enter. You lose 25% XP per rank below, and get nothing at 4 below.
+XP|A mine one rank above yours gives 10% more XP.
+XP|Elder Mines and your private mine give full XP at any rank.
+XP|From Prestige 10, Echo Mine pays double XP plus 20 per Echo Sculk, for 10 gems a block.
+XP|Add an Experience Booster, the Hedgehog pet, a Lime fruit or the Amber pickaxe.
+XP|Scholar's Contracts pay XP. A Contract Quill adds 50%.
+Prestige|Never wait on a full last rank: you earn no more XP until you prestige.
+Prestige|Sell first. Only gems you hold count, not blocks in your Backpack.
+Prestige|After prestiging, check Elder Mine timers: rank A gets full XP and great blocks there.
+Prestige|Pickaxes, enchantments, turbo, backpack, pets and combat level carry over.
+Prestige|A private mine needs Prestige 3 and 1,000,000 gems. It is a long-term project.
