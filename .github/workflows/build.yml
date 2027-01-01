@@ -29,8 +29,28 @@ jobs:
         run: |
           gh release view v7.2.0 >/dev/null 2>&1 || gh release create v7.2.0 --title "Minebounds 7.2.0" --notes "NeoForge for 26.4. Download the .jar below." --target "$GITHUB_SHA"
           gh release upload v7.2.0 build/libs/*.jar --clobber
-      - name: Inspect
-        if: always()
-        run: |
-          J=$(find ~/.gradle -name 'neoforge-26*universal*.jar' | head -1)
-          unzip -l $J | grep -iE "BossEvent|BossHealth|GuiOverlayEvent|client/event/.*Boss|client/event/.*Hud|client/event/.*Gui" | awk '{print "INSPECT", $4}'
+  fabric:
+    if: false  # paused: work is on NeoForge for now
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.0'
+      - run: gradle build --stacktrace
+        working-directory: fabric
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minebounds-fabric-jar
+          path: fabric/build/libs/*.jar
+          if-no-files-found: error
+      - name: Publish the Fabric jar
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v7.1.0 fabric/build/libs/minebounds-fabric-7.1.0.jar --clobber

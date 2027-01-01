@@ -10,7 +10,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientChatEvent;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
-import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
+import net.neoforged.neoforge.client.event.CustomizeHudOverlayEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -82,7 +82,7 @@ public final class ElderHelper {
         // read only: what the server already puts on the screen
         NeoForge.EVENT_BUS.addListener((ClientChatReceivedEvent.System event) ->
             server.message(event.getMessage().getString(), event.isOverlay()));
-        NeoForge.EVENT_BUS.addListener((CustomizeGuiOverlayEvent.BossEventProgress event) ->
+        NeoForge.EVENT_BUS.addListener((CustomizeHudOverlayEvent.BossEventProgress event) ->
             server.bossBar(event.getBossEvent().getId().toString(), event.getBossEvent().getName().getString()));
         NeoForge.EVENT_BUS.addListener((ClientChatEvent event) -> {
             if (command(event.getMessage().trim())) event.setCanceled(true);
