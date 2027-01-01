@@ -33,6 +33,9 @@ jobs:
         if: always()
         run: |
           for J in build/moddev/artifacts/*.jar; do
-            unzip -l $J | grep -E "/(DynamicTexture|RenderPipelines|TextureManager|GuiGraphicsExtractor|NativeImage|AbstractTexture|ReloadableTexture)\.class" | awk '{print "INSPECT", $4}'
-            javap -cp $J net.minecraft.client.gui.GuiGraphicsExtractor | grep -E " (blit|enableScissor|item)\(" | sed 's/^/INSPECT /'
+            javap -constants -cp $J net.minecraft.client.gui.GuiPipeline | sed 's/^/INSPECT /'
+            unzip -l $J | grep -E "net/minecraft/client/renderer/texture/[A-Za-z]*\.class" | awk '{print "INSPECT", $4}'
+            javap -cp $J net.minecraft.client.renderer.texture.TextureManager | sed 's/^/INSPECT /'
+            javap -cp $J com.mojang.blaze3d.platform.NativeImage | grep -E "NativeImage\(|setPixel" | sed 's/^/INSPECT /'
+            for c in $(unzip -l $J | grep -oE "net/minecraft/client/renderer/texture/[A-Za-z]*(Dynamic|Native|Image)[A-Za-z]*Texture[A-Za-z]*\.class" | sed 's/.class//;s#/#.#g'); do javap -cp $J $c | sed 's/^/INSPECT /'; done
           done
