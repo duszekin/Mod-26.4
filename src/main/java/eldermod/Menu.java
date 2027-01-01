@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 /** The menu opened with B. Buttons are drawn by the mod so they follow the chosen colours. */
 final class Menu extends Screen {
-    private static final String[] TABS = {"Timers", "Mobs", "NPCs", "Places", "Next Step", "Progress", "Pickaxe", "Wiki", "Treasure", "Recipes", "Music", "Settings"};
+    private static final String[] TABS = {"Timers", "Mobs", "NPCs", "Places", "Next Step", "Progress", "Pickaxe", "Wiki", "Treasure", "Recipes", "Music", "Display", "Settings"};
     private static final String[] STYLES = {"", "melee", "ranged", "magic"};
     private static final int GREY = 0xFFA8ACB8, GREEN = 0xFF6CE66C, ROW = 0x28FFFFFF, HOVER = 0x50FFFFFF;
 
@@ -95,7 +95,7 @@ final class Menu extends Screen {
                 if (spotifySource()) box(cx + 60, py + 78, cw - 60, settings.get("spotify.client", ""),
                     v -> settings.set("spotify.client", v.trim())).setMaxLength(64);
             }
-            case 11 -> box(cx + 70, py + 206, cw - 70, settings.get("sound.id", "minecraft:entity.experience_orb.pickup"),
+            case 12 -> box(cx + 70, py + 206, cw - 70, settings.get("sound.id", "minecraft:entity.experience_orb.pickup"),
                 v -> settings.set("sound.id", v.trim())).setMaxLength(100);
             default -> {
             }
@@ -221,6 +221,7 @@ final class Menu extends Screen {
             case 8 -> treasureTab(g);
             case 9 -> recipes(g);
             case 10 -> music(g);
+            case 11 -> display(g);
             default -> settingsTab(g);
         }
         super.extractRenderState(g);
@@ -460,6 +461,32 @@ final class Menu extends Screen {
         button(g, "Vol +", cx + 152, py + 170, 36, () -> spotify.volume(10));
     }
 
+    private void display(GuiGraphicsExtractor g) {
+        label(g, "Pick what stays on your screen, then move it.", cx, py + 28, cw, GREY);
+        int w = (cw - 4) / 2;
+        Hud.Box[] boxes = Hud.Box.values();
+        for (int i = 0; i < boxes.length; i++) {
+            Hud.Box box = boxes[i];
+            boolean on = box.on(settings);
+            button(g, box.title + (on ? ": On" : ": Off"), cx + (i % 2) * (w + 4), py + 40 + (i / 2) * 18, w, 16, on,
+                () -> box.flip(settings));
+        }
+        button(g, "Move And Resize (H)", cx + (w + 4), py + 94, w, 16, false,
+            () -> Minecraft.getInstance().gui.setScreen(new HudEditor()));
+        int mode = Theme.pick(settings, "hud.timers.mode", 0, Hud.TIMER_MODES.length);
+        label(g, "Timer Box Shows:", cx, py + 120, 100, Theme.accent(settings));
+        button(g, Hud.TIMER_MODES[mode], cx + 104, py + 116, cw - 104,
+            () -> settings.set("hud.timers.mode", (mode + 1) % Hud.TIMER_MODES.length));
+        for (int i = 0; i < Timers.MINES.length; i++) {
+            Timers.Mine m = Timers.MINES[i];
+            boolean on = settings.on("hud.mine." + m.key());
+            button(g, m.name(), cx + (i % 2) * (w + 4), py + 136 + (i / 2) * 18, w, 16, on,
+                () -> settings.toggle("hud.mine." + m.key()));
+        }
+        label(g, settings.on("hud.visible") ? "J hides everything on screen" : "Screen display is hidden. Press J",
+            cx, py + ph - 16, cw, GREY);
+    }
+
     private void wiki(GuiGraphicsExtractor g) {
         List<String[]> entries = Guide.read("/wiki.txt").stream().map(l -> l.split("\\|", -1)).toList();
         if (category.isEmpty()) {
@@ -571,8 +598,8 @@ final class Menu extends Screen {
         cycle(g, 5, "Smoke Size", Theme.SIZE_NAMES, "trail.size", 1);
         flip(g, 6, "Smoke Trail", "trail");
         flip(g, 7, "Map Text", "hud.treasure");
-        cycle(g, 8, "Text Spot", Hud.CORNERS, "hud.corner", 0);
-        cycle(g, 9, "Text Size", Theme.SIZE_NAMES, "hud.size", 0);
+        setting(g, 8, "Move Screen Display", () -> Minecraft.getInstance().gui.setScreen(new HudEditor()));
+        flip(g, 9, "Screen Display", "hud.visible");
         flip(g, 10, "Mine Alerts", "alerts");
         int warn = settings.number("warn.minutes", 5);
         setting(g, 11, "Warn: " + warn + " Min Before",
@@ -580,7 +607,10 @@ final class Menu extends Screen {
         flip(g, 12, "Action Bar %", "treasure.actionbar");
         setting(g, 13, "Reset Look", () -> {
             for (String key : new String[] {"accent", "background", "text", "opacity", "trail.color", "trail.size",
-                "hud.corner", "hud.size"}) settings.remove(key);
+                "hud.size"}) settings.remove(key);
+            for (Hud.Box box : Hud.Box.values()) {
+                for (String part : new String[] {".x", ".y", ".scale"}) settings.remove("hud." + box.key + part);
+            }
         });
         int sound = Theme.pick(settings, "sound.default", 0, Sounds.NAMES.length);
         setting(g, 14, "Ping: " + Sounds.NAMES[sound], () -> {

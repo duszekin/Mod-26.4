@@ -1,5 +1,7 @@
 {
   "key.elderhelper.menu": "Open Minebounds Menu",
+  "key.elderhelper.hud": "Show Or Hide Screen Display",
+  "key.elderhelper.move": "Move Screen Display",
   "key.elderhelper.map": "Show Or Hide Treasure Map %",
   "key.category.elderhelper.main": "Minebounds"
 }

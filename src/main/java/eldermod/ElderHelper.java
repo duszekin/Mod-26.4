@@ -26,6 +26,11 @@ public final class ElderHelper {
     static final KeyMapping MAP_TEXT = new KeyMapping(
         "key.elderhelper.map", InputConstants.Type.KEYBOARD, InputConstants.KEY_N, CATEGORY);
 
+    static final KeyMapping HIDE_HUD = new KeyMapping(
+        "key.elderhelper.hud", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, CATEGORY);
+    static final KeyMapping MOVE_HUD = new KeyMapping(
+        "key.elderhelper.move", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, CATEGORY);
+
     static Settings settings;
     static Guide guide;
     static Timers timers;
@@ -49,6 +54,8 @@ public final class ElderHelper {
             event.registerCategory(CATEGORY);
             event.register(OPEN_MENU);
             event.register(MAP_TEXT);
+            event.register(HIDE_HUD);
+            event.register(MOVE_HUD);
         });
         modBus.addListener((RegisterHudLayersEvent event) ->
             event.registerAboveAll(Identifier.fromNamespaceAndPath("elderhelper", "info"), Hud::render));
@@ -57,6 +64,8 @@ public final class ElderHelper {
             Minecraft mc = Minecraft.getInstance();
             while (OPEN_MENU.consumeClick()) mc.gui.setScreen(new Menu());
             while (MAP_TEXT.consumeClick()) treasure.toggleText();
+            while (HIDE_HUD.consumeClick()) settings.toggle("hud.visible");
+            while (MOVE_HUD.consumeClick()) mc.gui.setScreen(new HudEditor());
             timers.tick();
             guide.tick(mc);
             treasure.afterTick(mc);

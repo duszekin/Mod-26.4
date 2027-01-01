@@ -167,7 +167,7 @@ final class Spotify {
     /** Asks what is playing every few seconds, but only while it is being shown. */
     void tick() {
         if (++ticks % 100 != 0 || !connected()) return;
-        boolean shown = "true".equals(settings.get("hud.music", "false")) || Minecraft.getInstance().gui.screen() instanceof Menu;
+        boolean shown = Hud.Box.MUSIC.on(settings) || Minecraft.getInstance().gui.screen() instanceof Menu;
         if (shown && "true".equals(settings.get("music.spotify", "false"))) worker.execute(this::poll);
     }
 

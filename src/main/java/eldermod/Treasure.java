@@ -169,6 +169,7 @@ final class Treasure {
 
     void toggleText() {
         settings.toggle("hud.treasure");
+        if (settings.on("hud.treasure")) settings.set("hud.visible", true);
         ElderHelper.say("Treasure map text " + (settings.on("hud.treasure") ? "on" : "off"));
         if (settings.on("hud.treasure") && hudLines().isEmpty()) {
             ElderHelper.say("No map found. Type !map and your block number, for example !map 3500");
