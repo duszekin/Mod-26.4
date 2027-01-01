@@ -32,9 +32,8 @@ jobs:
       - name: Inspect
         if: github.ref != 'refs/heads/main'
         run: |
-          ls build/moddev/artifacts/
-          for J in build/moddev/artifacts/*.jar; do unzip -l $J | grep -oE 'net/(minecraft|neoforged)/[A-Za-z/]*(Hud|HUD|GuiLayer|DustParticleOptions)[A-Za-z]*(\$[A-Za-z]+)?\.class' || true; done > hud.txt
-          sort -u hud.txt
-          CP=$(ls build/moddev/artifacts/*.jar | tr '\n' ':')
-          for c in $(sort -u hud.txt | grep -E 'HudLayer|DustParticleOptions' | sed 's/\.class//' | tr '/' '.'); do javap -cp "$CP" "$c"; done
-          javap -cp "$CP" net.minecraft.client.gui.GuiGraphicsExtractor | grep -E ' (text|centeredText|fill|fillGradient|outline|pose|guiWidth|guiHeight)\('
+          N=$(find ~/.gradle ~/.m2 build -name 'neoforge-26.4*universal*.jar' 2>/dev/null | head -1)
+          echo "JAR $N"
+          unzip -l "$N" | grep -E 'HudLayer|GuiLayer' | awk '{print $4}'
+          CP="$N:$(ls build/moddev/artifacts/*.jar | tr '\n' ':')"
+          for c in $(unzip -l "$N" | grep -E 'HudLayer[A-Za-z]*\.class|GuiLayer[A-Za-z]*\.class' | awk '{print $4}' | sed 's/\.class//' | tr '/' '.'); do javap -cp "$CP" "$c"; done
