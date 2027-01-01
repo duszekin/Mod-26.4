@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
+import java.util.Locale;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -17,7 +18,7 @@ import java.util.function.Consumer;
 
 /** The menu opened with B. Buttons are drawn by the mod so they follow the chosen colours. */
 final class Menu extends Screen {
-    private static final String[] TABS = {"Timers", "Mobs", "NPCs", "Places", "Next Step", "Progress", "Pickaxe", "Wiki", "Treasure", "Recipes", "Music", "Display", "Settings"};
+    private static final String[] TABS = {"Timers", "Mobs", "NPCs", "Places", "Next Step", "Progress", "Pickaxe", "Wiki", "Treasure", "Recipes", "Music", "Display", "Settings", "Blocks", "World Map"};
     private static final String[] STYLES = {"", "melee", "ranged", "magic"};
     private static final int GREY = 0xFFA8ACB8, GREEN = 0xFF6CE66C, ROW = 0x28FFFFFF, HOVER = 0x50FFFFFF;
 
@@ -95,6 +96,7 @@ final class Menu extends Screen {
                 if (spotifySource()) box(cx + 60, py + 78, cw - 60, settings.get("spotify.client", ""),
                     v -> settings.set("spotify.client", v.trim())).setMaxLength(64);
             }
+            case 13 -> searchBox(cx, cw, "Type A Block, Like Diamond");
             case 12 -> box(cx + 70, py + 206, cw - 70, settings.get("sound.id", "minecraft:entity.experience_orb.pickup"),
                 v -> settings.set("sound.id", v.trim())).setMaxLength(100);
             default -> {
@@ -126,6 +128,10 @@ final class Menu extends Screen {
     }
 
     private void show(int tab) {
+        if (TABS[tab].equals("World Map")) {
+            Minecraft.getInstance().gui.setScreen(new MapScreen());
+            return;
+        }
         settings.set("menu.tab", tab);
         page = 0;
         search = "";
@@ -222,6 +228,7 @@ final class Menu extends Screen {
             case 9 -> recipes(g);
             case 10 -> music(g);
             case 11 -> display(g);
+            case 13 -> blocks(g);
             default -> settingsTab(g);
         }
         super.extractRenderState(g);
@@ -291,6 +298,40 @@ final class Menu extends Screen {
             label(g, "Where: " + n[1], cx + 4, y + 13, cw - 46, Theme.text(settings));
             label(g, n[2], cx + 4, y + 23, cw - 46, GREY);
             if (!n[3].isEmpty()) button(g, "Go", cx + cw - 38, y + 8, 36, () -> go(n[3]));
+        }
+    }
+
+    private void blocks(GuiGraphicsExtractor g) {
+        if (search.isEmpty()) {
+            List<String> names = Mines.blocks("");
+            int w = (cw - 8) / 3, perPage = Math.max(1, (ph - 72) / 16) * 3;
+            int from = paging(g, names.size(), perPage);
+            for (int i = from; i < Math.min(names.size(), from + perPage); i++) {
+                String block = names.get(i);
+                button(g, block, cx + (i - from) % 3 * (w + 4), py + 46 + (i - from) / 3 * 16, w, 14, false, () -> {
+                    search = block.toLowerCase(Locale.ROOT);
+                    page = 0;
+                    rebuildWidgets();
+                });
+            }
+            return;
+        }
+        List<Mines.Mine> found = Mines.with(search);
+        if (found.isEmpty()) label(g, "No mine has that block.", cx, py + 50, cw, GREY);
+        int from = paging(g, found.size(), listSize());
+        for (int i = from; i < Math.min(found.size(), from + listSize()); i++) {
+            Mines.Mine mine = found.get(i);
+            int y = py + 46 + (i - from) * 24;
+            String has = String.join(", ", mine.blocks().stream()
+                .filter(b -> b.toLowerCase(Locale.ROOT).contains(search)).toList());
+            g.fill(cx, y, cx + cw, y + 22, ROW);
+            label(g, mine.label(), cx + 4, y + 3, cw - 46, mine.unlocked() ? GREEN : GREY);
+            label(g, (mine.unlocked() ? "" : "Needs " + mine.needs() + ", ") + (int) mine.distance() + " blocks, " + has,
+                cx + 4, y + 13, cw - 46, Theme.text(settings));
+            button(g, "Go", cx + cw - 38, y + 3, 36, () -> {
+                guide.goTo(mine.name(), mine.x(), mine.y(), mine.z());
+                onClose();
+            });
         }
     }
 
@@ -476,16 +517,16 @@ final class Menu extends Screen {
                 () -> box.flip(settings));
         }
         int w = (cw - 4) / 2;
-        button(g, "Open Display Studio (H)", cx, py + 96, cw, 16, false,
+        button(g, "Open Display Studio (H)", cx, py + 112, cw, 16, false,
             () -> Minecraft.getInstance().gui.setScreen(new HudEditor()));
         int mode = Theme.pick(settings, "hud.timers.mode", 0, Hud.TIMER_MODES.length);
-        label(g, "Timer Box Shows:", cx, py + 120, 100, Theme.accent(settings));
-        button(g, Hud.TIMER_MODES[mode], cx + 104, py + 116, cw - 104,
+        label(g, "Timer Box Shows:", cx, py + 134, 100, Theme.accent(settings));
+        button(g, Hud.TIMER_MODES[mode], cx + 104, py + 130, cw - 104,
             () -> settings.set("hud.timers.mode", (mode + 1) % Hud.TIMER_MODES.length));
         for (int i = 0; i < Timers.MINES.length; i++) {
             Timers.Mine m = Timers.MINES[i];
             boolean on = settings.on("hud.mine." + m.key());
-            button(g, m.name(), cx + (i % 2) * (w + 4), py + 136 + (i / 2) * 18, w, 16, on,
+            button(g, m.name(), cx + (i % 2) * (w + 4), py + 148 + (i / 2) * 18, w, 16, on,
                 () -> settings.toggle("hud.mine." + m.key()));
         }
         label(g, settings.on("hud.visible") ? "J hides everything on screen" : "Screen display is hidden. Press J",
@@ -605,6 +646,10 @@ final class Menu extends Screen {
         flip(g, 7, "Map Text", "hud.treasure");
         setting(g, 8, "Move Screen Display", () -> Minecraft.getInstance().gui.setScreen(new HudEditor()));
         flip(g, 9, "Screen Display", "hud.visible");
+        int zoom = Theme.pick(settings, "minimap.zoom", 1, 3);
+        setting(g, 10, "Minimap Zoom: " + new String[] {"Far", "Normal", "Close"}[zoom],
+            () -> settings.set("minimap.zoom", (zoom + 1) % 3));
+        flip(g, 11, "Record Map", "map.record");
         flip(g, 10, "Mine Alerts", "alerts");
         int warn = settings.number("warn.minutes", 5);
         setting(g, 11, "Warn: " + warn + " Min Before",

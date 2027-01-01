@@ -27,7 +27,8 @@ final class Hud {
         STEPS("steps", "Next Step", false, 500, 0),
         MUSIC("music", "Current Song", false, 0, 750),
         COORDS("coords", "Coordinates", false, 1000, 750),
-        GUIDE("guide", "Guide Target", false, 500, 120);
+        GUIDE("guide", "Guide Target", false, 500, 120),
+        MINIMAP("minimap", "Minimap", false, 1000, 0);
 
         final String key, title;
         final boolean startsOn;
@@ -97,6 +98,7 @@ final class Hud {
                 case MUSIC -> Items.JUKEBOX;
                 case COORDS -> Items.COMPASS;
                 case GUIDE -> Items.ENDER_EYE;
+                case MINIMAP -> Items.MAP;
             };
         }
     }
@@ -189,6 +191,7 @@ final class Hud {
                         + (int) Math.floor(mc.player.getZ()), facing[Math.floorMod(Math.round(mc.player.getYRot() / 90f), 4)]));
                 }
             }
+            case MINIMAP -> out.add(Row.of(""));
             case GUIDE -> {
                 Guide guide = ElderHelper.guide;
                 if (guide.active()) out.add(Row.of(Guide.pretty(guide.targetName()), String.valueOf(guide.distance(guide.targetName()))));
@@ -254,9 +257,12 @@ final class Hud {
             int w = font.width(Text.title(row.label())) + (row.value().isEmpty() ? 0 : font.width(Text.title(row.value())) + 14);
             width = Math.max(width, w);
         }
+        boolean minimap = box == Box.MINIMAP;
+        if (minimap) width = Math.max(width, 96);
         int pad = 7, w = width + pad * 2, top = header ? 22 : 5;
         int h = top + 3;
         for (Row row : rows) h += bars && row.part() >= 0 ? 16 : 11;
+        if (minimap) h = top + width + 7;
 
         float scale = box.size(s) / 100f;
         int freeX = Math.max(0, g.guiWidth() - (int) Math.ceil(w * scale));
@@ -278,8 +284,9 @@ final class Hud {
             g.text(font, title, 22, 7, mix(accent, 0xFFFFFFFF, 0.35), true);
             g.fillGradient(4, 19, w - 4, 20, accent, accent);
         }
+        if (minimap) minimap(g, s, pad, top, w - pad * 2);
         int at = top;
-        for (Row row : rows) {
+        for (Row row : minimap ? List.<Row>of() : rows) {
             int colour = row.colour() != 0 ? row.colour() : Theme.text(s);
             g.text(font, Text.title(row.label()), pad, at, colour, true);
             if (!row.value().isEmpty()) {
@@ -295,6 +302,22 @@ final class Hud {
         }
         g.pose().popMatrix();
         return new Area(x, y, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale));
+    }
+
+    private static void minimap(GuiGraphicsExtractor g, Settings s, int x, int y, int size) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        double zoom = new double[] {0.5, 1, 2}[Theme.pick(s, "minimap.zoom", 1, 3)];
+        ElderHelper.map.draw(g, x, y, size, size, player.getX(), player.getZ(), zoom);
+        int half = size / 2, edge = half - 3;
+        for (Waypoints.Point p : Waypoints.all()) {
+            // waypoints off the map stick to its edge, pointing the way
+            int dx = (int) Math.max(-edge, Math.min(edge, (p.x() - player.getX()) * zoom));
+            int dz = (int) Math.max(-edge, Math.min(edge, (p.z() - player.getZ()) * zoom));
+            WorldMap.pin(g, x + half + dx, y + half + dz, p.colour(), 1);
+        }
+        WorldMap.arrow(g, x + half, y + half, player.getYRot());
+        g.centeredText(Minecraft.getInstance().font, "N", x + half, y + 2, 0xFFFFFFFF);
     }
 
     private static void frame(GuiGraphicsExtractor g, Settings s, int style, int accent, int w, int h) {

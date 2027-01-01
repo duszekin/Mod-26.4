@@ -162,6 +162,12 @@ final class Guide {
             : "Guiding to " + pretty(name) + " at " + target[0] + " " + target[1] + " " + target[2]);
     }
 
+    void goTo(String name, int x, int y, int z) {
+        target = new int[] {x, y, z};
+        targetName = name;
+        ElderHelper.say("Guiding to " + name + " at " + x + " " + y + " " + z);
+    }
+
     void mark(String name) {
         var player = Minecraft.getInstance().player;
         if (player == null || !name.matches("[a-z0-9_]+")) {

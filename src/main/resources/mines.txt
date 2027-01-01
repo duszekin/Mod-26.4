@@ -1,0 +1,36 @@
+Shimmer Mines|P15|98 6 703|Blue Shimmer Crystal,Red Shimmer Crystal,Yellow Shimmer Crystal
+Mutation Mine|P5|119 117 246|Granite,End Stone,Netherrack,Raw Copper Block,Redstone Block,Gold Block,Mutated Remnants
+Enigma Mine|P18|689 160 -137|Amethyst Block,Lapis Block,Prismarine,Redstone Block,Gilded Blackstone,Raw Gold Block,Copper Block,Gold Block,Iron Block,Diamond Block,Emerald Block,Quartz Block
+Echo Mine|P10|226 121 123|Echo Sculk
+Lakeside Grotto|P1|291 130 938|Stone,Mossy Cobblestone,Lapis Block,Diamond Ore,Copper Block,Gold Block,Quartz Block,Ancient Debris
+Warden's Sanctum|P28|260 23 -116|Deepslate,Basalt,Iron Block,Gold Block,Diamond Ore,Emerald Block,Ancient Debris,Nether Quartz Ore,Netherite Block
+Oceanic Cavern|P7|-292 50 1050|Prismarine,Coal Ore,Gold Block,Iron Block,Raw Copper Block,Quartz Block,Nether Quartz Ore,Ancient Debris
+Depths of Despair|P35|-1060 104 -68|Blackstone,Netherrack,Gold Block,Diamond Ore,Emerald Ore,Nether Quartz Ore,Ancient Debris,Quartz Block,Netherite Block
+Lair of Anubis|P14|-563 108 -567|End Stone,Granite,Raw Gold Block,Iron Block,Emerald Ore,Diamond Ore,Nether Quartz Ore,Emerald Block,Ancient Debris
+Magma Chamber|P21|218 127 -643|Basalt,Netherrack,Redstone Block,Gold Block,Diamond Ore,Emerald Ore,Ancient Debris,Emerald Block,Netherite Block
+Amethyst Cavern|A|320 87 226|Stone,Andesite,Coal Ore,Iron Ore,Raw Copper Block,Amethyst Block,Raw Gold Block
+Beehive|B|411 33 518|Cobblestone,Mossy Cobblestone,Coal Block,Iron Ore,Raw Iron Block,Amethyst Block,Iron Block
+Crystal Cave|C|331 76 654|Calcite,Diorite,Tuff,Coal Ore,Lapis Ore,Raw Iron Block,Iron Block
+Dweller's Den|D|147 86 533|Stone,Cobblestone,Iron Ore,Lapis Ore,Gilded Blackstone,Raw Gold Block,Gold Block
+Eroded Enclave|E|200 61 443|Cobblestone,Granite,Copper Ore,Coal Block,Raw Gold Block,Copper Block,Gold Block
+Forgotten Tunnels|F|-60 68 466|Andesite,Mossy Cobblestone,Iron Ore,Lapis Ore,Iron Block,Copper Block,Diamond Ore
+Gemstone Grotto|G|-46 80 643|Granite,Diorite,Coal Ore,Coal Block,Gold Block,Diamond Ore
+Hillside Chasm|H|-232 51 848|Deepslate,Calcite,Copper Ore,Coal Block,Gold Block,Diamond Ore
+Island of Isolation|I|-401 55 1187|Blackstone,Coal Ore,Coal Block,Gold Block,Emerald Ore
+Jug of Greed|J|-487 56 789|Granite,Diorite,Iron Ore,Lapis Ore,Gold Block,Emerald Ore
+Kindled Roots|K|-494 53 603|Blackstone,Deepslate,Coal Block,Iron Ore,Diamond Ore,Emerald Ore
+Lost Crypt|L|-312 50 442|Blackstone,Deepslate,Iron Ore,Lapis Ore,Diamond Ore,Diamond Block
+Mossy Hollow|M|-491 24 465|Deepslate,Tuff,Lapis Ore,Amethyst Block,Diamond Ore,Diamond Block
+Narrow Gulch|N|-630 102 88|Granite,Cobblestone,Gold Ore,Redstone Ore,Emerald Ore,Diamond Block
+Osseous Maw|O|-388 110 -198|End Stone,Lapis Ore,Amethyst Block,Emerald Ore,Diamond Block
+Pharaoh's Tomb|P|-546 108 -454|End Stone,Blackstone,Lapis Ore,Gold Ore,Emerald Ore,Emerald Block
+Queen's Quarry|Q|-302 101 -374|Prismarine,Granite,Lapis Ore,Redstone Ore,Diamond Block,Emerald Block
+Rugged Basin|R|-234 119 96|Calcite,Diorite,Gold Ore,Redstone Block,Diamond Block,Emerald Block
+Sunken Crater|S|-139 111 -256|Deepslate,Blackstone,Gold Ore,Raw Iron Block,Diamond Block,Nether Quartz Ore
+Traprock Summit|T|163 168 -446|Deepslate,Basalt,Redstone Ore,Raw Iron Block,Diamond Block,Nether Quartz Ore
+Umber Pools|U|489 224 -481|Netherrack,Redstone Ore,Raw Iron Block,Emerald Block,Nether Quartz Ore
+Village Ruins|V|738 220 -334|Blackstone,Basalt,Raw Copper Block,Lapis Block,Emerald Block,Quartz Block
+Wildfire Caldera|W|567 190 -256|Netherrack,Raw Copper Block,Lapis Block,Emerald Block,Quartz Block
+Xenomine Ridge|X|776 169 -112|Basalt,End Stone,Lapis Block,Redstone Block,Emerald Block,Quartz Block
+Yearning Cliffs|Y|766 147 4|Basalt,Prismarine,Lapis Block,Redstone Block,Emerald Block,Quartz Block
+Ziggurat of Echoes|Z|360 117 62|Prismarine,Gilded Blackstone,Gold Ore,Raw Copper Block,Nether Quartz Ore,Quartz Block

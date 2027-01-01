@@ -3,5 +3,6 @@
   "key.elderhelper.hud": "Show Or Hide Screen Display",
   "key.elderhelper.move": "Move Screen Display",
   "key.elderhelper.map": "Show Or Hide Treasure Map %",
+  "key.elderhelper.worldmap": "Open Minebounds World Map",
   "key.category.elderhelper.main": "Minebounds"
 }

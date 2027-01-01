@@ -33,6 +33,10 @@ public final class ElderHelper {
     static final KeyMapping MOVE_HUD = new KeyMapping(
         "key.elderhelper.move", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, CATEGORY);
 
+    static final KeyMapping OPEN_MAP = new KeyMapping(
+        "key.elderhelper.worldmap", InputConstants.Type.KEYBOARD, InputConstants.KEY_M, CATEGORY);
+
+    static WorldMap map;
     static Settings settings;
     static Guide guide;
     static Timers timers;
@@ -55,6 +59,7 @@ public final class ElderHelper {
         spotify = new Spotify(settings);
         session = new Session();
         server = new ServerData(settings);
+        map = new WorldMap();
 
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.registerCategory(CATEGORY);
@@ -62,6 +67,7 @@ public final class ElderHelper {
             event.register(MAP_TEXT);
             event.register(HIDE_HUD);
             event.register(MOVE_HUD);
+            event.register(OPEN_MAP);
         });
         modBus.addListener((RegisterHudLayersEvent event) ->
             event.registerAboveAll(Identifier.fromNamespaceAndPath("elderhelper", "info"), Hud::render));
@@ -69,6 +75,7 @@ public final class ElderHelper {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             Minecraft mc = Minecraft.getInstance();
             while (OPEN_MENU.consumeClick()) mc.gui.setScreen(new Menu());
+            while (OPEN_MAP.consumeClick()) mc.gui.setScreen(new MapScreen());
             while (MAP_TEXT.consumeClick()) treasure.toggleText();
             while (HIDE_HUD.consumeClick()) settings.toggle("hud.visible");
             while (MOVE_HUD.consumeClick()) mc.gui.setScreen(new HudEditor());
@@ -78,6 +85,8 @@ public final class ElderHelper {
             settings.tick();
             spotify.tick();
             server.tick(mc);
+            map.tick(mc);
+            Waypoints.tick(mc);
         });
         // read only: what the server already puts on the screen
         NeoForge.EVENT_BUS.addListener((ClientChatReceivedEvent.System event) ->

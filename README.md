@@ -1,6 +1,6 @@
 Minebounds 7.1.0 (Minecraft 26.4, NeoForge 26.4.0.25-beta or newer, client side)
 
-Download the jar: Releases > Minebounds 7.1.0 > minebounds-neoforge-7.2.0.jar
+Download the jar: Releases > Minebounds 7.1.0 > minebounds-neoforge-7.3.0.jar
 Delete any older elder-helper jar from your mods folder first. Your settings and markers are kept.
 
 Press B for the menu. Press N to show or hide the treasure map %.
@@ -25,3 +25,7 @@ Screen display (7.2.0, NeoForge)
   Press H for the Display Studio: drag panels, click one to change style, colour, title, bars and size.
   Progress is read from the sidebar, boss bars and server messages. Nothing is sent to the server.
   Type !dump to save what the server shows to config/minebounds-server.txt.
+
+Blocks and map (7.3.0, NeoForge)
+  Blocks tab: search a block to see the mines that have it.
+  M opens the world map. It fills in as you walk (terrain only). Right-click adds a waypoint.
