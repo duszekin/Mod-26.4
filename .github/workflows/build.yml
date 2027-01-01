@@ -27,5 +27,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v4.0.0 >/dev/null 2>&1 || gh release create v4.0.0 --title "Minebounds 4.0.0" --notes "Minecraft 26.4, NeoForge. Download the .jar below." --target "$GITHUB_SHA"
-          gh release upload v4.0.0 build/libs/*.jar --clobber
+          gh release view v5.0.0 >/dev/null 2>&1 || gh release create v5.0.0 --title "Minebounds 5.0.0" --notes "Minecraft 26.4, NeoForge. Download the .jar below." --target "$GITHUB_SHA"
+          gh release upload v5.0.0 build/libs/*.jar --clobber

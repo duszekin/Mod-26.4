@@ -1,6 +1,6 @@
-Minebounds 4.0.0 (Minecraft 26.4, NeoForge 26.4.0.25-beta or newer, client side)
+Minebounds 5.0.0 (Minecraft 26.4, NeoForge 26.4.0.25-beta or newer, client side)
 
-Download the jar: Releases > Minebounds 4.0.0 > minebounds-4.0.0.jar
+Download the jar: Releases > Minebounds 5.0.0 > minebounds-5.0.0.jar
 Delete any older elder-helper jar from your mods folder first. Your settings and markers are kept.
 
 Press B for the menu. Press N to show or hide the treasure map %.

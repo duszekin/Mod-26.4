@@ -33,7 +33,9 @@ final class Menu extends Screen {
     private int page, pages = 1;
     private String search = "";
     private String category = "";
-    private String build = "Mining";
+    private int build;
+    private String buildKey = "";
+    private Builds.Result result;
     private final Xp xp = ElderHelper.xp;
 
     Menu() {
@@ -73,8 +75,14 @@ final class Menu extends Screen {
                 box(cx + 110, py + 66, 60, String.valueOf(xp.done()), v -> xp.setDone(parse(v)));
                 box(cx + 110, py + 86, 30, String.valueOf(xp.perBlock()), v -> settings.set("xp.block", Math.max(1, parse(v))));
             }
-            case 6 -> box(cx + cw - 40, py + 26, 38, String.valueOf(settings.number("pick.weight", 100)),
-                v -> settings.set("pick.weight", parse(v)));
+            case 6 -> {
+                box(cx + cw - 40, py + 26, 38, String.valueOf(settings.number("pick.weight", 100)),
+                    v -> settings.set("pick.weight", parse(v)));
+                box(cx + 86, py + 46, 26, String.valueOf(settings.number("turbo.upgrades", 0)),
+                    v -> settings.set("turbo.upgrades", Math.min(20, parse(v))));
+                box(cx + 178, py + 46, 26, String.valueOf(settings.number("turbo.speed", 8)),
+                    v -> settings.set("turbo.speed", parse(v)));
+            }
             case 8 -> {
                 int kind = treasure.selected();
                 box(cx + 92, py + 108, 60, String.valueOf(treasure.need(kind)),
@@ -342,29 +350,40 @@ final class Menu extends Screen {
     }
 
     private void pickaxe(GuiGraphicsExtractor g) {
-        String[] names = {"Mining", "Experience", "Shards"};
-        for (int i = 0; i < names.length; i++) {
-            String name = names[i];
-            button(g, name, cx + i * 62, py + 26, 60, 16, name.equals(build), () -> build = name);
+        for (int i = 0; i < Builds.CATEGORIES.length; i++) {
+            int index = i;
+            button(g, Builds.CATEGORIES[i], cx + i * 62, py + 26, 60, 16, i == build, () -> build = index);
         }
         label(g, "Weight", cx + cw - 82, py + 30, 40, GREY);
-        int limit = settings.number("pick.weight", 100), used = 0, count = 0, y = py + 46;
-        List<String> later = new ArrayList<>();
-        for (String line : Guide.read("/builds.txt")) {
-            String[] b = line.split("\\|");
-            if (!b[0].equals(build)) continue;
-            int weight = Integer.parseInt(b[2]), prestige = Integer.parseInt(b[3]);
-            if (!xp.unlocked(prestige, b[4])) {
-                later.add(b[1] + " (P" + prestige + " " + b[4] + ")");
-            } else if (count < 8 && used + weight <= limit && y + 20 <= py + ph - 36) {
-                listRow(g, y, b[1] + "  (" + weight + ")", b[5], 0, Theme.text(settings));
-                used += weight;
-                count++;
-                y += 23;
-            }
+        label(g, "Turbo Upgrades", cx, py + 50, 84, GREY);
+        label(g, "Blocks/Sec", cx + 118, py + 50, 58, GREY);
+        boolean unlocked = settings.on("pick.unlocked");
+        button(g, unlocked ? "Unlocked Only" : "All Enchants", cx + 210, py + 46, cw - 210,
+            () -> settings.toggle("pick.unlocked"));
+
+        int limit = settings.number("pick.weight", 100);
+        int upgrades = settings.number("turbo.upgrades", 0), speed = settings.number("turbo.speed", 8);
+        // only search again when something changed
+        String key = build + " " + limit + " " + upgrades + " " + speed + " " + unlocked + " " + xp.prestige() + " " + xp.rank();
+        if (!key.equals(buildKey)) {
+            buildKey = key;
+            result = Builds.best(build, limit, upgrades, speed, unlocked ? xp : null);
         }
-        label(g, "Weight " + used + "/" + limit + ", uses the prestige and rank from Progress", cx, py + ph - 30, cw, Theme.accent(settings));
-        if (!later.isEmpty()) label(g, "Later: " + String.join(", ", later), cx, py + ph - 16, cw, GREY);
+        int w = (cw - 4) / 2;
+        for (int i = 0; i < result.picked().size(); i++) {
+            Builds.Ench e = result.picked().get(i);
+            int x = cx + (i % 2) * (w + 4), y = py + 66 + (i / 2) * 26;
+            g.fill(x, y, x + w, y + 24, ROW);
+            label(g, e.name() + " (" + e.weight() + ")", x + 4, y + 3, w - 6, Theme.text(settings));
+            label(g, e.why(), x + 4, y + 14, w - 6, GREY);
+        }
+        String[] units = {"blocks", "XP", "shard score"};
+        label(g, "Weight " + result.weight() + "/" + limit + ", Turbo is " + Math.round(result.turboShare() * 100)
+            + "% of your hand blocks", cx, py + 174, cw, Theme.accent(settings));
+        label(g, "About " + String.format("%,d", Math.round(result.perHour())) + " " + units[build] + " per hour",
+            cx, py + 186, cw, Theme.accent(settings));
+        label(g, "Estimate with level 100 enchants and no mutations", cx, py + ph - 28, cw, GREY);
+        label(g, "Prestige and rank come from the Progress tab", cx, py + ph - 16, cw, GREY);
     }
 
     private void wiki(GuiGraphicsExtractor g) {
