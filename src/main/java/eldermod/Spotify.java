@@ -3,7 +3,7 @@ package eldermod;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Util;
+import com.mojang.blaze3d.Blaze3D;
 import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.BufferedReader;
@@ -111,7 +111,7 @@ final class Spotify {
                     + "&code_challenge_method=S256&code_challenge=" + Base64.getUrlEncoder().withoutPadding().encodeToString(hash)
                     + "&scope=" + encode("user-read-playback-state user-modify-playback-state");
                 status = "Log in on the page in your web browser";
-                Minecraft.getInstance().execute(() -> Util.getPlatform().openUri(URI.create(url)));
+                Minecraft.getInstance().execute(() -> Blaze3D.openUri(URI.create(url)));
                 String code = null;
                 long end = System.currentTimeMillis() + 180_000;
                 while (code == null && System.currentTimeMillis() < end) {

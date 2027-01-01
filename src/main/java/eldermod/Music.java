@@ -5,7 +5,7 @@ import javazoom.jl.decoder.Decoder;
 import javazoom.jl.decoder.Header;
 import javazoom.jl.decoder.SampleBuffer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Util;
+import com.mojang.blaze3d.Blaze3D;
 import net.neoforged.fml.loading.FMLPaths;
 import org.lwjgl.stb.STBVorbis;
 import org.lwjgl.system.MemoryStack;
@@ -81,7 +81,7 @@ final class Music {
 
     void openFolder() {
         songs();
-        Util.getPlatform().openUri(folder.toUri());
+        Blaze3D.openPath(folder);
     }
 
     void toggle() {

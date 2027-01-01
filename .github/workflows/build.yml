@@ -29,9 +29,3 @@ jobs:
         run: |
           gh release view v6.0.0 >/dev/null 2>&1 || gh release create v6.0.0 --title "Minebounds 6.0.0" --notes "Minecraft 26.4, NeoForge. Download the .jar below." --target "$GITHUB_SHA"
           gh release upload v6.0.0 build/libs/*.jar --clobber
-      - name: Inspect
-        if: failure() && github.ref != 'refs/heads/main'
-        run: |
-          CP=$(ls build/moddev/artifacts/*.jar | tr '\n' ':')
-          for J in build/moddev/artifacts/*.jar; do unzip -l $J | awk '{print $4}' | grep -E '\.class$'; done | grep -E '^(net/minecraft|com/mojang/blaze3d/platform)' | sed 's/\.class//' > all.txt
-          for c in $(grep -E 'PackSelectionScreen$|Util$|ConfirmLinkScreen$' all.txt); do echo "## $c"; javap -c -p -cp "$CP" "$(echo $c | tr / .)" | grep -E 'invoke.*(open|Open|URL|Uri)|static.*(open|confirmLink)' | sort -u; done
