@@ -1,15 +1,16 @@
 {
   "schemaVersion": 1,
   "id": "elderhelper",
-  "version": "7.1.0",
-  "name": "Minebounds",
-  "description": "Minebounds: menu, Elder Mine timers, mob finder, treasure maps, pickaxe builds and music.",
+  "version": "9.0.0",
+  "name": "Project Elder",
+  "description": "Project Elder for MineBounds: menu, Elder Mine timers, mob finder, recipes, maps and progress.",
   "license": "All Rights Reserved",
   "environment": "client",
   "entrypoints": { "client": ["eldermod.ElderHelper"] },
+  "mixins": ["elderhelper.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
-    "minecraft": "~26.4",
+    "minecraft": ">=26.4.1 <26.5",
     "fabric-api": "*",
     "java": ">=25"
   }

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
@@ -27,14 +28,20 @@ public final class ElderHelper implements ClientModInitializer {
     static final KeyMapping MOVE_HUD = new KeyMapping(
         "key.elderhelper.move", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, CATEGORY);
 
+    static final KeyMapping OPEN_MAP = new KeyMapping(
+        "key.elderhelper.worldmap", InputConstants.Type.KEYBOARD, InputConstants.KEY_M, CATEGORY);
+
+    static WorldMap map;
+    static Remnants remnants;
+    static Boost boost;
     static Settings settings;
     static Guide guide;
     static Timers timers;
     static Treasure treasure;
-    static Steps steps;
     static Xp xp;
     static Music music;
-    static Spotify spotify;
+    static Session session;
+    static ServerData server;
 
     @Override
     public void onInitializeClient() {
@@ -42,18 +49,22 @@ public final class ElderHelper implements ClientModInitializer {
         guide = new Guide(settings);
         timers = new Timers(settings);
         treasure = new Treasure(settings);
-        steps = new Steps(settings);
         xp = new Xp(settings);
         music = new Music(settings);
-        spotify = new Spotify(settings);
+        session = new Session();
+        server = new ServerData(settings);
+        map = new WorldMap();
+        remnants = new Remnants();
+        boost = new Boost();
 
-        for (KeyMapping key : new KeyMapping[] {OPEN_MENU, MAP_TEXT, HIDE_HUD, MOVE_HUD}) {
+        for (KeyMapping key : new KeyMapping[] {OPEN_MENU, MAP_TEXT, HIDE_HUD, MOVE_HUD, OPEN_MAP}) {
             KeyMappingHelper.registerKeyMapping(key);
         }
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("elderhelper", "info"), Hud::render);
         ClientTickEvents.START_CLIENT_TICK.register(mc -> treasure.beforeTick(mc));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (OPEN_MENU.consumeClick()) mc.gui.setScreen(new Menu());
+            while (OPEN_MAP.consumeClick()) mc.gui.setScreen(new MapScreen());
             while (MAP_TEXT.consumeClick()) treasure.toggleText();
             while (HIDE_HUD.consumeClick()) settings.toggle("hud.visible");
             while (MOVE_HUD.consumeClick()) mc.gui.setScreen(new HudEditor());
@@ -61,14 +72,25 @@ public final class ElderHelper implements ClientModInitializer {
             guide.tick(mc);
             treasure.afterTick(mc);
             settings.tick();
-            spotify.tick();
+            server.tick(mc);
+            map.tick(mc);
+            Waypoints.tick(mc);
+            remnants.tick(mc);
+            boost.tick(mc);
+            xp.alert(mc);
         });
+        // read only: what the server already puts on the screen (boss bars come through BossBarMixin)
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> server.message(message.getString(), overlay));
         ClientSendMessageEvents.ALLOW_CHAT.register(message -> !command(message.trim()));
+    }
+
+    public static void bossBar(String id, String name) {
+        if (server != null) server.bossBar(id, name);
     }
 
     static void say(String text) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("[Minebounds] " + Text.title(text)));
+        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("[Project Elder] " + Text.title(text)));
     }
 
     /** Chat shortcuts. Returns true if the line was a mod command and must not reach the server. */
@@ -81,6 +103,8 @@ public final class ElderHelper implements ClientModInitializer {
             case "!mapinfo" -> treasure.describeHeld(Minecraft.getInstance());
             case "!go" -> guide.go(Guide.key(arg));
             case "!stop" -> guide.stop();
+            case "!dump" -> server.dump();
+            case "!remnant" -> Remnants.learn();
             case "!mark" -> guide.mark(Guide.key(arg));
             case "!unmark" -> guide.unmark(Guide.key(arg));
             default -> {

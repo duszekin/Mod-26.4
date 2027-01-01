@@ -4,4 +4,4 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-rootProject.name = 'minebounds-fabric'
+rootProject.name = 'project-elder-fabric'
