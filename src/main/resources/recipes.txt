@@ -1,0 +1,46 @@
+Simple Forging Steel|1 Simple Crafter's Steel, 1 Carbonite
+Simple Fletching Steel|1 Simple Crafter's Steel, 1 Sinew
+Simple Mending Steel|1 Simple Crafter's Steel, 1 Arcanite
+Advanced Forging Steel|1 Advanced Crafter's Steel, 3 Carbonite
+Advanced Fletching Steel|1 Advanced Crafter's Steel, 3 Sinew
+Advanced Mending Steel|1 Advanced Crafter's Steel, 3 Arcanite
+Bogged Hatchet|1 Primitive Metal, 2 Swamp Mulch
+Lynx Claws|2 Primitive Metal, 1 Lynx Pelt, 4 Feral Claw
+Raider Sword|2 Primitive Metal, 1 Raider's Metal
+Crumbled Blade|1 Simple Forging Steel, 2 Burial Remains
+Talon Sickle|3 Simple Forging Steel, 1 Desert Talon
+Bogwoven Blade|1 Simple Forging Steel, 1 Bogged Hatchet, 2 Living Bark, 4 Entangled Roots, 8 Swamp Mulch
+Curled Branch|1 Simple Forging Steel, 1 Deadwood Branch, 3 Entangled Roots
+Alchemist's Sword|2 Advanced Forging Steel, 1 Witch's Compound
+Basalt Basher|1 Advanced Forging Steel, 1 Condensed Basalt
+Deathsworn Longsword|2 Advanced Forging Steel, 1 Chewed Bones
+Charred Sword|2 Advanced Forging Steel, 3 Bone Ash
+Subterran Sandsword|2 Advanced Forging Steel, 3 Sand Scales, 2 Desert Talon
+Emberstone Blade|2 Advanced Forging Steel, 1 Igneous Shell, 1 Condensed Basalt, 30 Molten Chitin
+Brittlebone Longsword|1 Advanced Forging Steel, 2 Charred Bone, 1 Crushed Bones, 1 Chewed Bones
+Bonetooth Blade|2 Advanced Forging Steel, 1 Muddy Fang, 2 Thrasher Husk, 1 Wyrm Tooth, 1 Chewed Bones
+Obsidian Sword|2 Advanced Forging Steel, 1 Obsidian Scraps
+Vile Tipped Dagger|2 Advanced Forging Steel, 1 Verdant Ectoplasm, 2 Gnarled Tendon, 1 Broodmother Mandible
+Volcanic Blade|1 Emberstone Blade, 1 Molten Gland, 30 Volcanic Bile
+Sword of the Ancients|8 Advanced Forging Steel, 1 Ancient Sword Fragment, 1 Sunken Weapon Fragment
+Volatility|3 Advanced Forging Steel, 1 Cursed Brooch
+Radiant Saber|4 Advanced Forging Steel, 1 Radiant Ectoplasm
+Magma Claws|4 Advanced Forging Steel, 1 Magmasaur Scales, 1 Molten Gland, 30 Bone Ash
+Enchanted Bow|1 Primitive Metal, 1 Enchanted Stone, 1 Simple Bow String
+Compound Bow|1 Primitive Metal, 2 Trampled Branch, 1 Simple Bow String
+Myre Bow|1 Primitive Metal, 2 Driftwood, 1 Simple Bow String
+Fossilized Crossbow|1 Simple Fletching Steel, 1 Burial Remains, 1 Advanced Bow String
+Heavy Bow|1 Simple Fletching Steel, 1 Raider's Metal, 1 Advanced Bow String
+Iron Bow|2 Simple Fletching Steel, 1 Advanced Bow String
+Waterlogged Bow|2 Simple Fletching Steel, 2 Waves Rod, 1 Advanced Bow String
+Boneclaw Crossbow|1 Simple Fletching Steel, 1 Desert Talon, 4 Feral Claw, 1 Advanced Bow String
+Swift Shot Bow|2 Simple Fletching Steel, 1 Vulture Feather, 1 Advanced Bow String
+Windseeker Bow|2 Simple Fletching Steel, 2 Breeze Rod, 1 Advanced Bow String
+Deadwood Crossbow|1 Simple Fletching Steel, 1 Deadwood Branch, 1 Advanced Bow String
+Bogwood Bow|1 Simple Fletching Steel, 1 Myre Bow, 2 Entangled Roots, 10 Swamp Mulch, 1 Simple Bow String
+Firestarter Bow|2 Simple Fletching Steel, 2 Blaze Rod, 1 Advanced Bow String
+Elementalist's Bow|3 Advanced Fletching Steel, 1 Waterlogged Bow, 1 Windseeker Bow, 1 Firestarter Bow, 1 White Pearl, 1 Vulture Feather, 1 Everlasting Flame
+Wicker Bow|1 Advanced Fletching Steel, 1 Swift Shot Bow, 4 Living Bark, 10 Entangled Roots, 1 Artisan Bow String
+Charred Ballista|2 Advanced Fletching Steel, 1 Illager Ballista, 20 Bone Ash, 2 Charred Bone, 1 Artisan Bow String
+Emberwind Bow|1 Advanced Fletching Steel, 2 Searing Gel, 5 Bone Ash, 1 Advanced Bow String
+Ghostfire Cannon|1 Deck Hand's Cannon, 1 Glowing Ectoplasm, 1 Ghostly Gunpowder

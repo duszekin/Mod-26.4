@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="elderhelper"
+version="2.0.0"
+displayName="Elder Helper"
+description="MineBounds helper: menu, Elder Mine timers, mob finder, recipes and treasure map progress."
+
+[[dependencies.elderhelper]]
+modId="neoforge"
+type="required"
+versionRange="[26.4.0.25-beta,)"
+side="CLIENT"
+
+[[dependencies.elderhelper]]
+modId="minecraft"
+type="required"
+versionRange="[26.4]"
+side="CLIENT"

@@ -1,0 +1,75 @@
+package eldermod;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientChatEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+import java.util.Locale;
+
+@Mod(value = "elderhelper", dist = Dist.CLIENT)
+public final class ElderHelper {
+    static final KeyMapping.Category CATEGORY =
+        new KeyMapping.Category(Identifier.fromNamespaceAndPath("elderhelper", "main"));
+    static final KeyMapping OPEN_MENU = new KeyMapping(
+        "key.elderhelper.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_B, CATEGORY);
+
+    static Settings settings;
+    static Guide guide;
+    static Timers timers;
+    static Treasure treasure;
+
+    public ElderHelper(IEventBus modBus) {
+        settings = new Settings();
+        guide = new Guide(settings);
+        timers = new Timers(settings);
+        treasure = new Treasure(settings);
+
+        modBus.addListener((RegisterKeyMappingsEvent event) -> {
+            event.registerCategory(CATEGORY);
+            event.register(OPEN_MENU);
+        });
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre event) -> treasure.beforeTick(Minecraft.getInstance()));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+            Minecraft mc = Minecraft.getInstance();
+            while (OPEN_MENU.consumeClick()) mc.gui.setScreen(new Menu());
+            timers.tick();
+            guide.tick(mc);
+            treasure.afterTick(mc);
+            settings.tick();
+        });
+        NeoForge.EVENT_BUS.addListener((ClientChatEvent event) -> {
+            if (command(event.getMessage().trim())) event.setCanceled(true);
+        });
+    }
+
+    static void say(String text) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("[Elder] " + text));
+    }
+
+    /** Chat shortcuts. Returns true if the line was a mod command and must not reach the server. */
+    private static boolean command(String message) {
+        String[] p = message.split("\\s+", 2);
+        String arg = p.length > 1 ? p[1].trim() : "";
+        switch (p[0].toLowerCase(Locale.ROOT)) {
+            case "!elder" -> timers.print();
+            case "!go" -> guide.go(Guide.key(arg));
+            case "!stop" -> guide.stop();
+            case "!mark" -> guide.mark(Guide.key(arg));
+            case "!unmark" -> guide.unmark(Guide.key(arg));
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+}
