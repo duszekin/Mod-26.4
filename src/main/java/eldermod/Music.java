@@ -121,7 +121,7 @@ final class Music {
         running = true;
         int mine = session;
         Path file = folder.resolve(current);
-        Thread thread = new Thread(() -> run(file, mine), "Minebounds music");
+        Thread thread = new Thread(() -> run(file, mine), "Project Elder music");
         thread.setDaemon(true);
         thread.start();
     }

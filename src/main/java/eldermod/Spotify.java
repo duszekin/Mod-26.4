@@ -37,7 +37,7 @@ final class Spotify {
     private final Settings settings;
     private final Path file = Platform.configDir().resolve("minebounds-spotify.txt");
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "Minebounds Spotify");
+        Thread t = new Thread(r, "Project Elder Spotify");
         t.setDaemon(true);
         return t;
     });
@@ -139,7 +139,7 @@ final class Spotify {
             } finally {
                 waiting = false;
             }
-        }, "Minebounds Spotify login");
+        }, "Project Elder Spotify login");
         listener.setDaemon(true);
         listener.start();
     }

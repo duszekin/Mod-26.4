@@ -29,7 +29,7 @@ final class Hud {
         COORDS("coords", "Coordinates", false, 1000, 750),
         GUIDE("guide", "Guide Target", false, 500, 120),
         MINIMAP("minimap", "Minimap", false, 1000, 0),
-        REMNANTS("remnants", "Remnants In Sight", true, 500, 200);
+        REMNANTS("remnants", "Remnants", true, 500, 200);
 
         final String key, title;
         final boolean startsOn;

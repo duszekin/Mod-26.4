@@ -351,7 +351,7 @@ final class Menu extends Screen {
             card(g, x, y, w, h);
             Ui.item(g, Ui.icon(icons[i]), x + 4, y + 3);
             label(g, m.name(), x + 24, y + 3, w - 28, white());
-            label(g, "P" + m.prestige() + (isOpen ? ", open" : ", opens in"), x + 24, y + 13, w - 28, isOpen ? GREEN : GREY);
+            label(g, "P" + m.prestige() + (w < 160 ? "" : isOpen ? ", open" : ", opens in"), x + 24, y + 13, w - 28, isOpen ? GREEN : GREY);
             right(g, Timers.time(m.left(now)), x + w - 5, y + 13, isOpen ? GREEN : accent());
             double total = isOpen ? Timers.OPEN : m.period() - Timers.OPEN;
             Ui.bar(g, x + 5, y + h - 23, w - 10, 3, 1 - m.left(now) / total, isOpen ? GREEN : accent());
@@ -365,11 +365,11 @@ final class Menu extends Screen {
         int y0 = top + 20;
         if (search.isEmpty()) {
             List<String> names = Mines.blocks("");
-            int w = (cw - 8) / 3, per = rows(y0, 22) * 3;
+            int cols = cw < 320 ? 2 : 3, w = (cw - (cols - 1) * 4) / cols, per = rows(y0, 22) * cols;
             int from = paging(g, names.size(), per);
             for (int i = from; i < Math.min(names.size(), from + per); i++) {
                 String block = names.get(i);
-                int x = cx + (i - from) % 3 * (w + 4), y = y0 + (i - from) / 3 * 22;
+                int x = cx + (i - from) % cols * (w + 4), y = y0 + (i - from) / cols * 22;
                 tile(g, x, y, w, 20, false, () -> {
                     search = block.toLowerCase(Locale.ROOT);
                     page = 0;
@@ -409,8 +409,8 @@ final class Menu extends Screen {
         card(g, cx, top, cw, 56);
         Ui.item(g, Ui.block("Mutated Remnants"), cx + 6, top + 6);
         label(g, "Mutated Remnant Spotter", cx + 28, top + 6, cw - 32, white());
-        label(g, "Sparkles on remnants you can already see.", cx + 28, top + 18, cw - 32, GREY);
-        label(g, "Never through walls: that is X-ray and bannable.", cx + 28, top + 30, cw - 32, GREY);
+        label(g, "Sparkles on remnants in plain sight.", cx + 28, top + 18, cw - 32, GREY);
+        label(g, "Never through walls (X-ray is banned).", cx + 28, top + 30, cw - 32, GREY);
         label(g, Remnants.target().isEmpty() ? "Not set up yet" : ElderHelper.remnants.count() + " in sight",
             cx + 28, top + 42, cw - 32, Remnants.target().isEmpty() ? 0xFFFFB050 : GREEN);
         toggle(g, "Sparkle On Remnants In Sight", cx, top + 60, cw, settings.on("remnant.show"),
@@ -418,7 +418,7 @@ final class Menu extends Screen {
         toggle(g, "Show Count On Screen", cx, top + 80, cw, Hud.Box.REMNANTS.on(settings),
             () -> Hud.Box.REMNANTS.flip(settings));
         button(g, "Use Block I Look At", cx, top + 102, cw, Remnants::learn);
-        label(g, "Look at one remnant, open the menu, press the button.", cx, top + 124, cw, GREY);
+        label(g, "Look at a remnant, then press the button.", cx, top + 124, cw, GREY);
     }
 
     // ---- explore ----
@@ -528,7 +528,7 @@ final class Menu extends Screen {
             editing = true;
             rebuildWidgets();
         });
-        label(g, "Estimate until the server shows it. /xpinfo corrects it.", cx, top + 158, cw, GREY);
+        label(g, "Estimate. /xpinfo corrects it.", cx, top + 158, cw, GREY);
     }
 
     private void goal(GuiGraphicsExtractor g, int y, String icon, String name, double part, long left) {
@@ -595,9 +595,9 @@ final class Menu extends Screen {
 
     private void nextStep(GuiGraphicsExtractor g) {
         label(g, "Prestige", cx + 2, top + 4, 46, GREY);
-        button(g, "Skip Older", cx + 84, top, 64, steps::skipOlder);
-        button(g, "Reset", cx + 152, top, 40, steps::reset);
-        button(g, "On Screen", cx + cw - 70, top, 70, 16, Hud.Box.STEPS.on(settings), () -> Hud.Box.STEPS.flip(settings));
+        button(g, "Skip Older", cx + 82, top, 58, steps::skipOlder);
+        button(g, "Reset", cx + 142, top, 36, steps::reset);
+        button(g, "On Screen", cx + cw - 62, top, 62, 16, Hud.Box.STEPS.on(settings), () -> Hud.Box.STEPS.flip(settings));
         List<Steps.Step> todo = steps.open();
         if (todo.isEmpty()) label(g, "All done for your prestige!", cx, top + 26, cw, GREEN);
         int y0 = top + 20, size = rows(y0, 40);
@@ -716,17 +716,17 @@ final class Menu extends Screen {
             }
             return;
         }
-        int w = (cw - 14) / FILTERS.length;
+        int across = cw < 330 ? 4 : FILTERS.length, w = (cw - (across - 1) * 2) / across;
         for (int i = 0; i < FILTERS.length; i++) {
             String f = FILTERS[i];
-            button(g, f, cx + i * (w + 2), top + 19, w, 14, f.equals(filter), () -> {
+            button(g, f, cx + i % across * (w + 2), top + 19 + i / across * 16, w, 14, f.equals(filter), () -> {
                 filter = f;
                 page = 0;
             });
         }
         List<Recipe> list = RECIPES.stream().filter(r -> matches(filter, r.kind())
             && (r.name() + " " + String.join(" ", r.materials())).toLowerCase(Locale.ROOT).contains(search)).toList();
-        int y0 = top + 37, half = (cw - 4) / 2, size = rows(y0, 28) * 2;
+        int y0 = top + 21 + (FILTERS.length + across - 1) / across * 16, half = (cw - 4) / 2, size = rows(y0, 28) * 2;
         int from = paging(g, list.size(), size);
         label(g, list.size() + " recipes", cx, py + ph - 14, 90, GREY);
         for (int i = from; i < Math.min(list.size(), from + size); i++) {
@@ -748,16 +748,18 @@ final class Menu extends Screen {
         if (category.isEmpty()) {
             var names = new LinkedHashSet<String>();
             entries.forEach(e -> names.add(e[0]));
-            int w = (cw - 8) / 3, h = Math.max(18, Math.min(30, (py + ph - 8 - top) / Math.max(1, (names.size() + 2) / 3) - 3));
+            int cols = cw < 320 ? 2 : 3, w = (cw - (cols - 1) * 4) / cols;
+            int h = Math.max(14, Math.min(30, (py + ph - 6 - top) / Math.max(1, (names.size() + cols - 1) / cols) - 2));
             int i = 0;
             for (String name : names) {
-                int x = cx + (i % 3) * (w + 4), y = top + (i / 3) * (h + 3);
+                int x = cx + (i % cols) * (w + 4), y = top + (i / cols) * (h + 2);
                 tile(g, x, y, w, h, false, () -> {
                     category = name;
                     page = 0;
                 });
-                Ui.item(g, Ui.icon("book"), x + 4, y + (h - 16) / 2);
-                label(g, name, x + 23, y + (h - 8) / 2, w - 25, white());
+                boolean icon = h >= 16 && font.width(Text.title(name)) <= w - 26;
+                if (icon) Ui.item(g, Ui.icon("book"), x + 4, y + (h - 16) / 2);
+                label(g, name, x + (icon ? 23 : 4), y + (h - 8) / 2, w - (icon ? 25 : 6), white());
                 i++;
             }
             return;
@@ -859,23 +861,30 @@ final class Menu extends Screen {
             () -> Minecraft.getInstance().gui.setScreen(new HudEditor()));
         int w = (cw - 8) / 3;
         Hud.Box[] boxes = Hud.Box.values();
+        // squeeze the rows so the timer choices below still fit
+        int row = Math.max(20, Math.min(30, (py + ph - 4 - top - 20 - 50) / ((boxes.length + 2) / 3)));
         for (int i = 0; i < boxes.length; i++) {
             Hud.Box box = boxes[i];
-            int x = cx + (i % 3) * (w + 4), y = top + 22 + (i / 3) * 30;
+            int x = cx + (i % 3) * (w + 4), y = top + 20 + (i / 3) * row;
             boolean on = box.on(settings);
-            tile(g, x, y, w, 27, on, () -> box.flip(settings));
-            Ui.item(g, new ItemStack(box.icon()), x + 3, y + 5);
-            label(g, box.title, x + 22, y + 4, w - 24, on ? white() : GREY);
-            Ui.toggle(g, x + w - 22, y + 14, on, accent());
+            tile(g, x, y, w, row - 2, on, () -> box.flip(settings));
+            if (row >= 27) {
+                Ui.item(g, new ItemStack(box.icon()), x + 3, y + 5);
+                label(g, box.title, x + 22, y + 4, w - 24, on ? white() : GREY);
+                Ui.toggle(g, x + w - 22, y + 14, on, accent());
+            } else {
+                label(g, box.title, x + 4, y + (row - 10) / 2, w - 26, on ? white() : GREY);
+                Ui.toggle(g, x + w - 21, y + (row - 12) / 2, on, accent());
+            }
         }
-        int y = top + 22 + (boxes.length + 2) / 3 * 30 + 2;
+        int y = top + 20 + (boxes.length + 2) / 3 * row;
         int mode = Theme.pick(settings, "hud.timers.mode", 0, Hud.TIMER_MODES.length);
         button(g, "Timer Box Shows: " + Hud.TIMER_MODES[mode], cx, y, cw,
             () -> settings.set("hud.timers.mode", (mode + 1) % Hud.TIMER_MODES.length));
-        for (int i = 0; i < Timers.MINES.length && y + 36 + i / 3 * 16 <= py + ph - 4; i++) {
+        for (int i = 0; i < Timers.MINES.length && y + 32 + i / 3 * 16 <= py + ph - 2; i++) {
             Timers.Mine m = Timers.MINES[i];
             boolean on = settings.on("hud.mine." + m.key());
-            button(g, m.name(), cx + (i % 3) * (w + 4), y + 20 + (i / 3) * 16, w, 14, on,
+            button(g, m.name(), cx + (i % 3) * (w + 4), y + 18 + (i / 3) * 16, w, 14, on,
                 () -> settings.toggle("hud.mine." + m.key()));
         }
     }
