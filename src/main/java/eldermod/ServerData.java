@@ -150,8 +150,11 @@ final class ServerData {
         if (auto() && gain.find() && (overlay || gain.start() < 3)) {
             double xp = number(gain.group(1));
             lastGain = System.currentTimeMillis();
-            ElderHelper.session.gained(xp);
-            if (System.currentTimeMillis() - xpSeen > 15_000) ElderHelper.xp.add((int) Math.min(xp, 1_000_000));
+            // when the sidebar shows XP, apply() already counts the change
+            if (System.currentTimeMillis() - xpSeen > 15_000) {
+                ElderHelper.session.gained(xp);
+                ElderHelper.xp.add((int) Math.min(xp, 1_000_000));
+            }
         }
     }
 
