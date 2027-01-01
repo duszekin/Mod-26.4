@@ -16,6 +16,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
+      - name: Inspect
+        run: |
+          gradle createMinecraftArtifacts -q || true
+          for jar in build/moddev/artifacts/*.jar; do
+            for c in net.minecraft.network.chat.FormattedText net.minecraft.network.chat.Component; do
+              javap -cp $jar $c 2>/dev/null | grep -E "visit|interface|class" | sed "s|^|INSPECT $c: |" || true
+            done
+            javap -cp $jar 'net.minecraft.network.chat.FormattedText$StyledContentConsumer' 2>/dev/null | sed "s|^|INSPECT SCC: |" || true
+          done
       - run: gradle build --stacktrace
       - uses: actions/upload-artifact@v4
         with:
