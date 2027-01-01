@@ -33,4 +33,5 @@ jobs:
         if: failure() && github.ref != 'refs/heads/main'
         run: |
           CP=$(ls build/moddev/artifacts/*.jar | tr '\n' ':')
-          javap -cp "$CP" 'net.minecraft.util.Util$OS'
+          for J in build/moddev/artifacts/*.jar; do unzip -l $J | awk '{print $4}' | grep -E '\.class$'; done | grep -E '^(net/minecraft|com/mojang/blaze3d/platform)' | sed 's/\.class//' > all.txt
+          for c in $(grep -E 'PackSelectionScreen$|Util$|ConfirmLinkScreen$' all.txt); do echo "## $c"; javap -c -p -cp "$CP" "$(echo $c | tr / .)" | grep -E 'invoke.*(open|Open|URL|Uri)|static.*(open|confirmLink)' | sort -u; done
