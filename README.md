@@ -1,7 +1,7 @@
 Elder Helper 2.0.0 (Minecraft 26.4, NeoForge, client side)
 NOT compiled against the real game and not tested in game.
 
-Download the jar: Actions tab > latest green run > Artifacts > elder-helper-jar
+Download the jar: Releases (right side of the repository page) > Elder Helper 2.0.0 > elder-helper-2.0.0.jar
 
 Build yourself
   1. Install JDK 25 and Gradle 9.
