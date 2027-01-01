@@ -29,3 +29,8 @@ jobs:
         run: |
           gh release view v6.0.0 >/dev/null 2>&1 || gh release create v6.0.0 --title "Minebounds 6.0.0" --notes "Minecraft 26.4, NeoForge. Download the .jar below." --target "$GITHUB_SHA"
           gh release upload v6.0.0 build/libs/*.jar --clobber
+      - name: Inspect
+        if: failure() && github.ref != 'refs/heads/main'
+        run: |
+          CP=$(ls build/moddev/artifacts/*.jar | tr '\n' ':')
+          javap -cp "$CP" 'net.minecraft.util.Util$OS'
