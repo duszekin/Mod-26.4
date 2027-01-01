@@ -177,7 +177,7 @@ final class Treasure {
             }
             return Optional.of((style.getColor().getValue() >> 16 & 255) / 255.0);
         };
-        return line.visit(find, Style.EMPTY).orElse(-1.0);
+        return line.visit(find, -1.0, Style.EMPTY).orElse(-1.0);
     }
 
     private static TreasureMath.Reading read(ItemStack stack) {
