@@ -282,8 +282,8 @@ final class Menu extends Screen {
             case 3 -> Guide.read("/recipes.txt").stream().filter(r -> r.toLowerCase().contains(search)).toList();
             default -> List.of();
         };
-        for (int i = 0; i < first.size(); i++) first.get(i).visible = row(i) != null;
-        for (int i = 0; i < second.size(); i++) second.get(i).visible = row(i) != null;
+        for (int i = 0; i < first.size(); i++) first.get(i).setVisible(row(i) != null);
+        for (int i = 0; i < second.size(); i++) second.get(i).setVisible(row(i) != null);
     }
 
     private void label(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int colour) {

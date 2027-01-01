@@ -20,7 +20,7 @@ public final class ElderHelper {
     static final KeyMapping.Category CATEGORY =
         new KeyMapping.Category(Identifier.fromNamespaceAndPath("elderhelper", "main"));
     static final KeyMapping OPEN_MENU = new KeyMapping(
-        "key.elderhelper.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_B, CATEGORY);
+        "key.elderhelper.menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_B, CATEGORY);
 
     static Settings settings;
     static Guide guide;
