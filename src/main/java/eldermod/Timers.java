@@ -57,7 +57,10 @@ final class Timers {
             if (!settings.on("alerts") || !settings.on("alert." + m.key())) continue;
             long before = m.phase(lastCheck);
             long after = m.phase(now);
-            if (before < m.period() - warn && after >= m.period() - warn) ElderHelper.say(m.name() + " opens in " + minutes + " min");
+            if (before < m.period() - warn && after >= m.period() - warn) {
+                ElderHelper.say(m.name() + " opens in " + minutes + " min");
+                Sounds.ping(settings, m.key());
+            }
             if (after < before) ElderHelper.say(m.name() + " is now OPEN");
             if (before < OPEN - warn && after >= OPEN - warn && after < OPEN) ElderHelper.say(m.name() + " closes in " + minutes + " min");
         }

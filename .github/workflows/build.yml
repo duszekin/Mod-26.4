@@ -27,14 +27,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v3.0.0 >/dev/null 2>&1 || gh release create v3.0.0 --title "Minebounds 3.0.0" --notes "Minecraft 26.4, NeoForge. Download the .jar below." --target "$GITHUB_SHA"
-          gh release upload v3.0.0 build/libs/*.jar --clobber
-      - name: Inspect
-        if: github.ref != 'refs/heads/main'
-        run: |
-          CP=$(ls build/moddev/artifacts/*.jar | tr '\n' ':')
-          javap -cp "$CP" net.minecraft.client.resources.sounds.SimpleSoundInstance | grep forUI
-          javap -cp "$CP" net.minecraft.sounds.SoundEvent | grep static
-          javap -cp "$CP" net.minecraft.resources.Identifier | grep -E 'parse|withDefault'
-          javap -cp "$CP" net.minecraft.sounds.SoundEvents | grep -E ' (EXPERIENCE_ORB_PICKUP|NOTE_BLOCK_PLING|NOTE_BLOCK_BELL|NOTE_BLOCK_CHIME|BELL_BLOCK|ANVIL_LAND|PLAYER_LEVELUP|AMETHYST_BLOCK_CHIME|UI_TOAST_CHALLENGE_COMPLETE);'
-          javap -cp "$CP" net.minecraft.client.sounds.SoundManager | grep ' play'
+          gh release view v4.0.0 >/dev/null 2>&1 || gh release create v4.0.0 --title "Minebounds 4.0.0" --notes "Minecraft 26.4, NeoForge. Download the .jar below." --target "$GITHUB_SHA"
+          gh release upload v4.0.0 build/libs/*.jar --clobber

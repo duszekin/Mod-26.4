@@ -91,6 +91,7 @@ final class Treasure {
         }
         if (pos == null || mc.level.getBlockState(pos).getBlock() == state.getBlock()) return;
         pos = null;
+        ElderHelper.xp.mined();
         if (!settings.on("treasure.count")) return;
         String block = state.getBlock().getName().getString();
         int kind = counting(mc, block);
@@ -164,6 +165,35 @@ final class Treasure {
             ? recent.size() * 60_000.0 / Math.max(5_000, now - recent.peek()) : 100;
         int minutes = (int) Math.ceil(left(kind) / perMinute);
         return minutes >= 60 ? "about " + minutes / 60 + " h " + minutes % 60 + " min" : "about " + minutes + " min";
+    }
+
+    void toggleText() {
+        settings.toggle("hud.treasure");
+        ElderHelper.say("Treasure map text " + (settings.on("hud.treasure") ? "on" : "off"));
+        if (settings.on("hud.treasure") && hudLines().isEmpty()) {
+            ElderHelper.say("No map found. Type !map and your block number, for example !map 3500");
+        }
+    }
+
+    /** !map shows or hides the text; !map <needed> [mined] sets the numbers without the menu. */
+    void command(Minecraft mc, String arg) {
+        if (arg.isEmpty()) {
+            toggleText();
+            return;
+        }
+        String[] p = arg.replace(",", "").split("\\s+");
+        try {
+            int need = Integer.parseInt(p[0]);
+            int kind = mc.player == null ? -1 : kindOf(mc.player.getMainHandItem());
+            for (int k = 0; kind < 0 && k < KINDS.length; k++) if (holding[k]) kind = k;
+            if (kind < 0) kind = selected();
+            set(kind, need, p.length > 1 ? Integer.parseInt(p[1]) : done(kind));
+            settings.set("treasure.selected", kind);
+            settings.set("hud.treasure", true);
+            ElderHelper.say(KINDS[kind][0] + " map: " + percent(kind) + "%, " + left(kind) + " blocks left");
+        } catch (NumberFormatException e) {
+            ElderHelper.say("Use: !map 3500 or !map 3500 1200");
+        }
     }
 
     List<String> hudLines() {

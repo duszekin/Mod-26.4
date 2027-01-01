@@ -23,11 +23,15 @@ public final class ElderHelper {
     static final KeyMapping OPEN_MENU = new KeyMapping(
         "key.elderhelper.menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_B, CATEGORY);
 
+    static final KeyMapping MAP_TEXT = new KeyMapping(
+        "key.elderhelper.map", InputConstants.Type.KEYBOARD, InputConstants.KEY_N, CATEGORY);
+
     static Settings settings;
     static Guide guide;
     static Timers timers;
     static Treasure treasure;
     static Steps steps;
+    static Xp xp;
 
     public ElderHelper(IEventBus modBus) {
         settings = new Settings();
@@ -35,10 +39,12 @@ public final class ElderHelper {
         timers = new Timers(settings);
         treasure = new Treasure(settings);
         steps = new Steps(settings);
+        xp = new Xp(settings);
 
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.registerCategory(CATEGORY);
             event.register(OPEN_MENU);
+            event.register(MAP_TEXT);
         });
         modBus.addListener((RegisterHudLayersEvent event) ->
             event.registerAboveAll(Identifier.fromNamespaceAndPath("elderhelper", "info"), Hud::render));
@@ -46,6 +52,7 @@ public final class ElderHelper {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
             Minecraft mc = Minecraft.getInstance();
             while (OPEN_MENU.consumeClick()) mc.gui.setScreen(new Menu());
+            while (MAP_TEXT.consumeClick()) treasure.toggleText();
             timers.tick();
             guide.tick(mc);
             treasure.afterTick(mc);
@@ -67,6 +74,7 @@ public final class ElderHelper {
         String arg = p.length > 1 ? p[1].trim() : "";
         switch (p[0].toLowerCase(Locale.ROOT)) {
             case "!elder" -> timers.print();
+            case "!map" -> treasure.command(Minecraft.getInstance(), arg);
             case "!mapinfo" -> treasure.describeHeld(Minecraft.getInstance());
             case "!go" -> guide.go(Guide.key(arg));
             case "!stop" -> guide.stop();

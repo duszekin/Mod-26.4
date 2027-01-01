@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 /** The menu opened with B. Buttons are drawn by the mod so they follow the chosen colours. */
 final class Menu extends Screen {
-    private static final String[] TABS = {"Timers", "Mobs", "NPCs", "Places", "Next Step", "Wiki", "Treasure", "Recipes", "Settings"};
+    private static final String[] TABS = {"Timers", "Mobs", "NPCs", "Places", "Next Step", "Progress", "Pickaxe", "Wiki", "Treasure", "Recipes", "Settings"};
     private static final String[] STYLES = {"", "melee", "ranged", "magic"};
     private static final int GREY = 0xFFA8ACB8, GREEN = 0xFF6CE66C, ROW = 0x28FFFFFF, HOVER = 0x50FFFFFF;
 
@@ -33,6 +33,8 @@ final class Menu extends Screen {
     private int page, pages = 1;
     private String search = "";
     private String category = "";
+    private String build = "Mining";
+    private final Xp xp = ElderHelper.xp;
 
     Menu() {
         super(Component.literal("Minebounds"));
@@ -65,14 +67,24 @@ final class Menu extends Screen {
                 settings.set("prestige", parse(v));
                 page = 0;
             });
-            case 6 -> {
+            case 5 -> {
+                box(cx + 110, py + 26, 30, String.valueOf(xp.prestige()), v -> xp.setPrestige(parse(v)));
+                box(cx + 110, py + 46, 30, xp.letter(xp.rank()), v -> xp.setRank(v));
+                box(cx + 110, py + 66, 60, String.valueOf(xp.done()), v -> xp.setDone(parse(v)));
+                box(cx + 110, py + 86, 30, String.valueOf(xp.perBlock()), v -> settings.set("xp.block", Math.max(1, parse(v))));
+            }
+            case 6 -> box(cx + cw - 40, py + 26, 38, String.valueOf(settings.number("pick.weight", 100)),
+                v -> settings.set("pick.weight", parse(v)));
+            case 8 -> {
                 int kind = treasure.selected();
                 box(cx + 92, py + 108, 60, String.valueOf(treasure.need(kind)),
                     v -> treasure.set(kind, parse(v), treasure.done(kind)));
                 box(cx + 92, py + 130, 60, String.valueOf(treasure.done(kind)),
                     v -> treasure.set(kind, treasure.need(kind), parse(v)));
             }
-            case 7 -> searchBox(cx, cw, "Search Item Or Material");
+            case 9 -> searchBox(cx, cw, "Search Item Or Material");
+            case 10 -> box(cx + 70, py + 206, cw - 70, settings.get("sound.id", "minecraft:entity.experience_orb.pickup"),
+                v -> settings.set("sound.id", v.trim())).setMaxLength(100);
             default -> {
             }
         }
@@ -191,9 +203,11 @@ final class Menu extends Screen {
             case 2 -> npcs(g);
             case 3 -> places(g);
             case 4 -> nextStep(g);
-            case 5 -> wiki(g);
-            case 6 -> treasureTab(g);
-            case 7 -> recipes(g);
+            case 5 -> progress(g);
+            case 6 -> pickaxe(g);
+            case 7 -> wiki(g);
+            case 8 -> treasureTab(g);
+            case 9 -> recipes(g);
             default -> settingsTab(g);
         }
         super.extractRenderState(g);
@@ -206,13 +220,12 @@ final class Menu extends Screen {
             Timers.Mine m = Timers.MINES[i];
             int y = py + 26 + i * row;
             boolean open = m.open(now);
-            label(g, "P" + m.prestige() + " " + m.name(), cx, y + 2, cw - 100, Theme.text(settings));
-            label(g, (open ? "OPEN, closes in " : "opens in ") + Timers.time(m.left(now)), cx, y + 13, cw - 100,
+            label(g, "P" + m.prestige() + " " + m.name(), cx, y + 2, cw - 110, Theme.text(settings));
+            label(g, (open ? "OPEN, closes in " : "opens in ") + Timers.time(m.left(now)), cx, y + 13, cw - 110,
                 open ? GREEN : GREY);
             double total = open ? Timers.OPEN : m.period() - Timers.OPEN;
-            bar(g, cx, y + 23, cw - 100, 1 - m.left(now) / total, open ? GREEN : Theme.accent(settings));
-            button(g, settings.on("alert." + m.key()) ? "Alert On" : "Muted", cx + cw - 96, y + 5, 56,
-                () -> settings.toggle("alert." + m.key()));
+            bar(g, cx, y + 23, cw - 110, 1 - m.left(now) / total, open ? GREEN : Theme.accent(settings));
+            button(g, Sounds.label(settings, m.key()), cx + cw - 106, y + 5, 66, () -> Sounds.next(settings, m.key()));
             button(g, "Go", cx + cw - 36, y + 5, 36, () -> go(m.key()));
         }
     }
@@ -301,6 +314,57 @@ final class Menu extends Screen {
             }
             button(g, "Done", cx + cw - 40, y + 11, 38, () -> steps.done(s));
         }
+    }
+
+    private void progress(GuiGraphicsExtractor g) {
+        label(g, "Prestige", cx, py + 30, 100, GREY);
+        label(g, "Rank (A To " + xp.letter(xp.ranks() - 1) + ")", cx, py + 50, 105, GREY);
+        label(g, "XP Done In Rank", cx, py + 70, 105, GREY);
+        label(g, "XP Per Block", cx, py + 90, 105, GREY);
+        boolean onScreen = "true".equals(settings.get("hud.xp", "false"));
+        button(g, onScreen ? "On Screen: On" : "On Screen: Off", cx + cw - 92, py + 26, 92, 16, onScreen,
+            () -> settings.set("hud.xp", !onScreen));
+        button(g, settings.on("xp.count") ? "Counting: On" : "Counting: Off", cx + cw - 92, py + 46, 92,
+            () -> settings.toggle("xp.count"));
+        button(g, "I Prestiged", cx + cw - 92, py + 66, 92, () -> {
+            xp.prestiged();
+            rebuildWidgets();
+        });
+        int y = py + 112;
+        for (String line : xp.lines()) {
+            for (String part : wrap(line, cw - 4)) {
+                label(g, part, cx, y, cw, Theme.accent(settings));
+                y += 12;
+            }
+            y += 4;
+        }
+        label(g, "Estimate. Use /xpinfo to correct it.", cx, py + ph - 18, cw, GREY);
+    }
+
+    private void pickaxe(GuiGraphicsExtractor g) {
+        String[] names = {"Mining", "Experience", "Shards"};
+        for (int i = 0; i < names.length; i++) {
+            String name = names[i];
+            button(g, name, cx + i * 62, py + 26, 60, 16, name.equals(build), () -> build = name);
+        }
+        label(g, "Weight", cx + cw - 82, py + 30, 40, GREY);
+        int limit = settings.number("pick.weight", 100), used = 0, count = 0, y = py + 46;
+        List<String> later = new ArrayList<>();
+        for (String line : Guide.read("/builds.txt")) {
+            String[] b = line.split("\\|");
+            if (!b[0].equals(build)) continue;
+            int weight = Integer.parseInt(b[2]), prestige = Integer.parseInt(b[3]);
+            if (!xp.unlocked(prestige, b[4])) {
+                later.add(b[1] + " (P" + prestige + " " + b[4] + ")");
+            } else if (count < 8 && used + weight <= limit && y + 20 <= py + ph - 36) {
+                listRow(g, y, b[1] + "  (" + weight + ")", b[5], 0, Theme.text(settings));
+                used += weight;
+                count++;
+                y += 23;
+            }
+        }
+        label(g, "Weight " + used + "/" + limit + ", uses the prestige and rank from Progress", cx, py + ph - 30, cw, Theme.accent(settings));
+        if (!later.isEmpty()) label(g, "Later: " + String.join(", ", later), cx, py + ph - 16, cw, GREY);
     }
 
     private void wiki(GuiGraphicsExtractor g) {
@@ -425,7 +489,18 @@ final class Menu extends Screen {
             for (String key : new String[] {"accent", "background", "text", "opacity", "trail.color", "trail.size",
                 "hud.corner", "hud.size"}) settings.remove(key);
         });
-        label(g, "Change the B key in Options, Controls", cx, py + ph - 18, cw, GREY);
+        int sound = Theme.pick(settings, "sound.default", 0, Sounds.NAMES.length);
+        setting(g, 14, "Ping: " + Sounds.NAMES[sound], () -> {
+            settings.set("sound.default", (sound + 1) % Sounds.NAMES.length);
+            Sounds.ping(settings, "");
+        });
+        int volume = settings.number("sound.volume", 100);
+        setting(g, 15, "Volume: " + volume + "%", () -> {
+            settings.set("sound.volume", volume >= 100 ? 25 : volume + 25);
+            Sounds.ping(settings, "");
+        });
+        label(g, "Sound ID", cx, py + 210, 66, GREY);
+        label(g, "Keys: Options, Controls", cx, py + ph - 14, cw, GREY);
     }
 
     @Override

@@ -18,6 +18,7 @@ final class Hud {
         if (mc.player == null) return;
         List<String> lines = new ArrayList<>();
         if (s.on("hud.treasure")) lines.addAll(ElderHelper.treasure.hudLines());
+        if ("true".equals(s.get("hud.xp", "false"))) lines.addAll(ElderHelper.xp.lines());
         // the next step is off until the player switches it on
         if ("true".equals(s.get("hud.steps", "false"))) {
             var open = ElderHelper.steps.open();

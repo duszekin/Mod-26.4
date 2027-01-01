@@ -1,0 +1,26 @@
+Mining|Magnetic|10|0|A|Puts explosion drops in your Backpack
+Mining|Cavern Maker|30|1|E|Breaks the most blocks per 1,000 mined
+Mining|X Mine|30|0|A|Huge X explosion
+Mining|Pulse|30|1|A|Blasts that follow you
+Mining|Surge|15|0|A|Other enchants go off 2.5x more for a while
+Mining|Byte|25|0|A|Your next hits break 2x2x2 cubes
+Mining|Stacked Dice|20|1|I|All enchants go off more often
+Mining|Fortune|20|0|A|Extra copies of your block
+Mining|Blast|25|0|A|Ball explosion
+Mining|Vein Mine|20|0|A|Mines connected blocks, no crumbling
+Mining|Scatter Mine|15|0|A|Extra random blocks, no crumbling
+Experience|Scholar|20|0|G|Gives XP for the blocks it blows up
+Experience|Vein Mine|20|0|A|No crumbling, so full explosion XP
+Experience|Scatter Mine|15|0|A|No crumbling, so full explosion XP
+Experience|Surge|15|0|A|Other enchants go off 2.5x more for a while
+Experience|Salvage|25|2|I|Less crumbling means more XP
+Experience|X Mine|30|0|A|Breaks many blocks
+Experience|Stacked Dice|20|1|I|All enchants go off more often
+Experience|Magnetic|10|0|A|Keeps the explosion drops
+Shards|Archaeologist|30|2|E|Bigger shard finds, up to +60%
+Shards|Top Up|20|3|I|More Turbo, and Turbo blocks can hold shards
+Shards|Recycle|20|2|I|Explosions charge your Turbo
+Shards|X Mine|30|0|A|Feeds Recycle
+Shards|Magnetic|10|0|A|Keeps the explosion drops
+Shards|Surge|15|0|A|Other enchants go off more often
+Shards|Byte|25|0|A|More blocks per swing
