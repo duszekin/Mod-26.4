@@ -17,6 +17,13 @@ jobs:
         with:
           gradle-version: '9.2.1'
       - run: gradle build --stacktrace
+      - name: Inspect
+        run: |
+          for jar in build/moddev/artifacts/*.jar; do
+            for c in net.minecraft.client.gui.components.BossHealthOverlay net.minecraft.client.gui.Gui net.minecraft.client.gui.Hud; do
+              javap -p -cp $jar $c 2>/dev/null | grep -i -E "boss|events|^public class|BossHealthOverlay\(" | sed "s|^|INSPECT $c: |" || true
+            done
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: minebounds-jar
