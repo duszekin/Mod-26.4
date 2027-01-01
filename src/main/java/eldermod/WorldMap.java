@@ -1,10 +1,16 @@
 package eldermod;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -25,7 +31,7 @@ final class WorldMap {
 
     private static final class Region {
         final int[] pixels = new int[SIZE * SIZE];
-        DynamicTexture texture;
+        TextureResources texture;
         Identifier id;
         boolean changed, unsaved;
         long uploaded;
@@ -87,7 +93,9 @@ final class WorldMap {
         if (!now.equals(world)) {
             save();
             for (Region r : regions.values()) {
-                if (r.id != null) mc.getTextureManager().release(r.id);
+                if (r.id == null) continue;
+                mc.getTextureManager().release(r.id);
+                r.texture.close();
             }
             regions.clear();
             world = now;
@@ -137,17 +145,22 @@ final class WorldMap {
     private void upload(Region r) {
         long now = System.currentTimeMillis();
         if (r.texture != null && (!r.changed || now - r.uploaded < 1000)) return;
+        GpuDevice device = RenderSystem.getDevice();
         if (r.texture == null) {
             r.id = Identifier.fromNamespaceAndPath("elderhelper", "map/" + made++);
             String name = r.id.toString();
-            r.texture = new DynamicTexture(() -> name, new NativeImage(SIZE, SIZE, true));
-            Minecraft.getInstance().getTextureManager().register(r.id, r.texture);
+            // 5: can be written to and drawn from, the same as the game's own map items
+            GpuTexture texture = device.createTexture(() -> name, 5, GpuFormat.RGBA8_UNORM, SIZE, SIZE, 1, 1);
+            r.texture = new TextureResources(texture, device.createTextureView(texture),
+                RenderSystem.getSamplerCache().getRepeat(FilterMode.NEAREST));
+            Minecraft.getInstance().getTextureManager().registerProvider(r.id, new ExternalTextureProvider(r.texture));
         }
-        NativeImage image = r.texture.getPixels();
-        for (int y = 0; y < SIZE; y++) {
-            for (int x = 0; x < SIZE; x++) image.setPixel(x, y, r.pixels[y * SIZE + x]);
+        try (NativeImage image = new NativeImage(SIZE, SIZE, true)) {
+            for (int y = 0; y < SIZE; y++) {
+                for (int x = 0; x < SIZE; x++) image.setPixel(x, y, r.pixels[y * SIZE + x]);
+            }
+            image.writeToGpuTexture(device.createCommandEncoder(), r.texture.texture());
         }
-        r.texture.upload();
         r.changed = false;
         r.uploaded = now;
     }
@@ -168,7 +181,7 @@ final class WorldMap {
                 Region r = region(rx, rz, false);
                 if (r == null) continue;
                 upload(r);
-                g.blit(RenderPipelines.GUI_TEXTURED, r.id, rx * SIZE, rz * SIZE, 0, 0, SIZE, SIZE, SIZE, SIZE);
+                g.blit(GuiPipeline.TEXTURED, r.id, rx * SIZE, rz * SIZE, 0, 0, SIZE, SIZE, SIZE, SIZE);
             }
         }
         g.pose().popMatrix();

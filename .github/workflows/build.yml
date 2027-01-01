@@ -29,13 +29,28 @@ jobs:
         run: |
           gh release view v7.3.0 >/dev/null 2>&1 || gh release create v7.3.0 --title "Minebounds 7.3.0" --notes "NeoForge for 26.4. Download the .jar below." --target "$GITHUB_SHA"
           gh release upload v7.3.0 build/libs/*.jar --clobber
-      - name: Inspect
-        if: always()
-        run: |
-          for J in build/moddev/artifacts/*.jar; do
-            unzip -l $J | grep -qE "MapTextureManager" || continue
-            CP="$J:$(find ~/.gradle ~/.m2 -name '*.jar' 2>/dev/null | grep -iE "renderpearl|blaze" | tr '\n' ':')"
-            unzip -l $J | grep -E "MapTextureManager|renderpearl/api/textures|renderpearl/api/device/GpuDevice|RenderSystem\.class|SamplerCache" | awk '{print "INSPECT", $4}'
-            javap -c -p -cp $CP 'net.minecraft.client.resources.MapTextureManager$MapInstance' | grep -E "public|private|void |invoke|getstatic|ldc|bipush|sipush|iconst" | sed 's/^/INSPECT /'
-            javap -cp $CP net.minecraft.client.renderer.texture.TextureHandle com.mojang.blaze3d.systems.RenderSystem | grep -E "interface|class|getDevice|getSampler|TextureHandle|texture|Texture|Sampler" | sed 's/^/INSPECT /'
-          done
+  fabric:
+    if: false  # paused: work is on NeoForge for now
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.0'
+      - run: gradle build --stacktrace
+        working-directory: fabric
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minebounds-fabric-jar
+          path: fabric/build/libs/*.jar
+          if-no-files-found: error
+      - name: Publish the Fabric jar
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v7.1.0 fabric/build/libs/minebounds-fabric-7.1.0.jar --clobber
