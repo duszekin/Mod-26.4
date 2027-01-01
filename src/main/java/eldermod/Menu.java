@@ -646,10 +646,6 @@ final class Menu extends Screen {
         flip(g, 7, "Map Text", "hud.treasure");
         setting(g, 8, "Move Screen Display", () -> Minecraft.getInstance().gui.setScreen(new HudEditor()));
         flip(g, 9, "Screen Display", "hud.visible");
-        int zoom = Theme.pick(settings, "minimap.zoom", 1, 3);
-        setting(g, 10, "Minimap Zoom: " + new String[] {"Far", "Normal", "Close"}[zoom],
-            () -> settings.set("minimap.zoom", (zoom + 1) % 3));
-        flip(g, 11, "Record Map", "map.record");
         flip(g, 10, "Mine Alerts", "alerts");
         int warn = settings.number("warn.minutes", 5);
         setting(g, 11, "Warn: " + warn + " Min Before",

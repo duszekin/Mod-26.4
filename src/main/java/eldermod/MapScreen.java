@@ -104,6 +104,12 @@ final class MapScreen extends Screen {
         button(g, "Waypoints", 56, 4, 64, s.on("map.waypoints"), () -> s.toggle("map.waypoints"));
         button(g, "Beams", 122, 4, 44, s.on("waypoint.beams"), () -> s.toggle("waypoint.beams"));
         button(g, "Centre On Me", 168, 4, 80, false, this::centre);
+        int mini = Theme.pick(s, "minimap.zoom", 1, 3);
+        button(g, "Minimap: " + (Hud.Box.MINIMAP.on(s) ? "On" : "Off"), 4, 20, 80, Hud.Box.MINIMAP.on(s),
+            () -> Hud.Box.MINIMAP.flip(s));
+        button(g, "Zoom: " + new String[] {"Far", "Normal", "Close"}[mini], 86, 20, 80, false,
+            () -> s.set("minimap.zoom", (mini + 1) % 3));
+        button(g, "Record", 168, 20, 80, s.on("map.record"), () -> s.toggle("map.record"));
 
         // side panel with the waypoint list
         int left = width - SIDE;
