@@ -63,6 +63,8 @@ final class Xp {
 
     /** XP needed to fill one rank. Ranks get up to 20% more expensive, following the wiki's first table. */
     long needed(int rank) {
+        // prefer the real number when the server has shown it for this rank
+        if (settings.number("xp.need.rank", -1) == prestige() * 100 + rank) return settings.number("xp.need", 1);
         int n = ranks();
         double sum = 0;
         for (int i = 0; i < n; i++) sum += Math.pow(i / (double) (n - 1), 2.4);
@@ -80,9 +82,30 @@ final class Xp {
         return left;
     }
 
+    void fromServer(int done, int need) {
+        if (done != done()) setDone(done);
+        if (need != settings.number("xp.need", 0) || settings.number("xp.need.rank", -1) != prestige() * 100 + rank()) {
+            settings.set("xp.need", need);
+            settings.set("xp.need.rank", prestige() * 100 + rank());
+        }
+    }
+
+    /** XP the server said was just earned. */
+    void add(int amount) {
+        if (!settings.data.containsKey("xp.rank")) return;
+        long done = done() + (long) amount;
+        int rank = rank();
+        while (done >= needed(rank) && rank < ranks() - 1) {
+            done -= needed(rank);
+            rank++;
+            settings.set("xp.rank", rank);
+        }
+        settings.set("xp.done", Math.min(done, needed(rank)));
+    }
+
     /** One block mined by hand. */
     void mined() {
-        if (!settings.on("xp.count") || !settings.data.containsKey("xp.rank")) return;
+        if (ElderHelper.server.liveXp() || !settings.on("xp.count") || !settings.data.containsKey("xp.rank")) return;
         long done = done() + perBlock();
         int rank = rank();
         while (done >= needed(rank) && rank < ranks() - 1) {

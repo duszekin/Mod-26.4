@@ -1,6 +1,6 @@
 Minebounds 7.1.0 (Minecraft 26.4, NeoForge 26.4.0.25-beta or newer, client side)
 
-Download the jar: Releases > Minebounds 7.1.0 > minebounds-neoforge-7.1.0.jar
+Download the jar: Releases > Minebounds 7.1.0 > minebounds-neoforge-7.2.0.jar
 Delete any older elder-helper jar from your mods folder first. Your settings and markers are kept.
 
 Press B for the menu. Press N to show or hide the treasure map %.
@@ -20,3 +20,8 @@ MP3 decoding uses JLayer by JavaZoom (LGPL).
 Fabric (Minecraft 26.4.1)
   Download minebounds-fabric-7.1.0.jar. Needs Fabric Loader 0.20.1+ and Fabric API 0.170.1+26.4.1.
   Source: the fabric/ folder, which shares all features with the NeoForge build in src/.
+
+Screen display (7.2.0, NeoForge)
+  Press H for the Display Studio: drag panels, click one to change style, colour, title, bars and size.
+  Progress is read from the sidebar, boss bars and server messages. Nothing is sent to the server.
+  Type !dump to save what the server shows to config/minebounds-server.txt.

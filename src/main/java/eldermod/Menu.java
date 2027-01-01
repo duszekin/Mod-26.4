@@ -344,7 +344,11 @@ final class Menu extends Screen {
             xp.prestiged();
             rebuildWidgets();
         });
-        int y = py + 112;
+        button(g, settings.on("xp.auto") ? "Auto: On" : "Auto: Off", cx + cw - 92, py + 86, 92,
+            () -> settings.toggle("xp.auto"));
+        label(g, ElderHelper.server.status(), cx, py + 106, cw - 124, GREY);
+        button(g, "Save Server Report", cx + cw - 120, py + 104, 120, () -> ElderHelper.server.dump());
+        int y = py + 122;
         for (String line : xp.lines()) {
             for (String part : wrap(line, cw - 4)) {
                 label(g, part, cx, y, cw, Theme.accent(settings));
@@ -463,15 +467,16 @@ final class Menu extends Screen {
 
     private void display(GuiGraphicsExtractor g) {
         label(g, "Pick what stays on your screen, then move it.", cx, py + 28, cw, GREY);
-        int w = (cw - 4) / 2;
+        int third = (cw - 8) / 3;
         Hud.Box[] boxes = Hud.Box.values();
         for (int i = 0; i < boxes.length; i++) {
             Hud.Box box = boxes[i];
             boolean on = box.on(settings);
-            button(g, box.title + (on ? ": On" : ": Off"), cx + (i % 2) * (w + 4), py + 40 + (i / 2) * 18, w, 16, on,
+            button(g, box.title, cx + (i % 3) * (third + 4), py + 40 + (i / 3) * 18, third, 16, on,
                 () -> box.flip(settings));
         }
-        button(g, "Move And Resize (H)", cx + (w + 4), py + 94, w, 16, false,
+        int w = (cw - 4) / 2;
+        button(g, "Open Display Studio (H)", cx, py + 96, cw, 16, false,
             () -> Minecraft.getInstance().gui.setScreen(new HudEditor()));
         int mode = Theme.pick(settings, "hud.timers.mode", 0, Hud.TIMER_MODES.length);
         label(g, "Timer Box Shows:", cx, py + 120, 100, Theme.accent(settings));

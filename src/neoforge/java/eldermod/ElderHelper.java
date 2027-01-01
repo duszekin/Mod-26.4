@@ -9,6 +9,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientChatEvent;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -39,6 +41,8 @@ public final class ElderHelper {
     static Xp xp;
     static Music music;
     static Spotify spotify;
+    static Session session;
+    static ServerData server;
 
     public ElderHelper(IEventBus modBus) {
         settings = new Settings();
@@ -49,6 +53,8 @@ public final class ElderHelper {
         xp = new Xp(settings);
         music = new Music(settings);
         spotify = new Spotify(settings);
+        session = new Session();
+        server = new ServerData(settings);
 
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.registerCategory(CATEGORY);
@@ -71,7 +77,13 @@ public final class ElderHelper {
             treasure.afterTick(mc);
             settings.tick();
             spotify.tick();
+            server.tick(mc);
         });
+        // read only: what the server already puts on the screen
+        NeoForge.EVENT_BUS.addListener((ClientChatReceivedEvent.System event) ->
+            server.message(event.getMessage().getString(), event.isOverlay()));
+        NeoForge.EVENT_BUS.addListener((CustomizeGuiOverlayEvent.BossEventProgress event) ->
+            server.bossBar(event.getBossEvent().getId().toString(), event.getBossEvent().getName().getString()));
         NeoForge.EVENT_BUS.addListener((ClientChatEvent event) -> {
             if (command(event.getMessage().trim())) event.setCanceled(true);
         });
@@ -92,6 +104,7 @@ public final class ElderHelper {
             case "!mapinfo" -> treasure.describeHeld(Minecraft.getInstance());
             case "!go" -> guide.go(Guide.key(arg));
             case "!stop" -> guide.stop();
+            case "!dump" -> server.dump();
             case "!mark" -> guide.mark(Guide.key(arg));
             case "!unmark" -> guide.unmark(Guide.key(arg));
             default -> {

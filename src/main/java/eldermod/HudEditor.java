@@ -5,37 +5,86 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** Drag the boxes where you want them. Scroll over a box to resize it. */
+/** Drag panels to move them. Click one to change how it looks. */
 final class HudEditor extends Screen {
+    private record Button(int x, int y, int w, Runnable action) {}
+
     private final Map<Hud.Box, Hud.Area> areas = new EnumMap<>(Hud.Box.class);
-    private Hud.Box dragging;
+    private final List<Button> buttons = new ArrayList<>();
+    private Hud.Box selected, dragging;
     private double grabX, grabY;
 
     HudEditor() {
-        super(Component.literal("Move Screen Display"));
+        super(Component.literal("Screen Display Studio"));
+    }
+
+    private void button(GuiGraphicsExtractor g, String text, int x, int y, int w, boolean lit, Runnable action) {
+        int accent = Theme.accent(ElderHelper.settings);
+        boolean over = g.mouseX() >= x && g.mouseX() < x + w && g.mouseY() >= y && g.mouseY() < y + 14;
+        g.fill(x, y, x + w, y + 14, lit ? Hud.alpha(accent, 0x90) : over ? 0xC0404656 : 0xC0181B24);
+        g.outline(x, y, w, 14, lit || over ? accent : 0xFF505666);
+        g.centeredText(font, Text.title(text), x + w / 2, y + 3, 0xFFFFFFFF);
+        buttons.add(new Button(x, y, w, action));
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         Settings s = ElderHelper.settings;
         areas.clear();
+        buttons.clear();
+        if (dragging != null) {
+            g.fill(width / 2, 0, width / 2 + 1, height, 0x40FFFFFF);
+            g.fill(0, height / 2, width, height / 2 + 1, 0x40FFFFFF);
+        }
         for (Hud.Box box : Hud.Box.values()) {
             if (!box.on(s)) continue;
-            List<String> lines = Hud.lines(box);
-            if (lines.isEmpty()) lines = List.of(box.title);
-            Hud.Area a = Hud.draw(g, box, lines);
-            g.outline(a.x(), a.y(), a.w(), a.h(), Theme.accent(s));
+            List<Hud.Row> rows = Hud.rows(box);
+            if (rows.isEmpty()) rows = List.of(Hud.Row.of("Shows up when there is data"));
+            Hud.Area a = Hud.draw(g, box, rows);
+            if (box == selected) g.outline(a.x() - 3, a.y() - 3, a.w() + 6, a.h() + 6, 0xFFFFFFFF);
             areas.put(box, a);
         }
-        int middle = height / 2;
-        g.centeredText(font, Text.title("drag a box to move it, scroll on it to resize"), width / 2, middle - 10, 0xFFFFFFFF);
-        g.centeredText(font, Text.title("press Esc when you are done"), width / 2, middle + 4, 0xFFA8ACB8);
-        if (areas.isEmpty()) {
-            g.centeredText(font, Text.title("turn a box on in the Display tab first"), width / 2, middle + 18, 0xFFFFF07A);
+
+        // list of panels along the bottom
+        Hud.Box[] boxes = Hud.Box.values();
+        int cell = Math.min(104, (width - 8) / 5), left = (width - cell * 5) / 2;
+        for (int i = 0; i < boxes.length; i++) {
+            Hud.Box box = boxes[i];
+            button(g, box.title, left + i % 5 * cell + 1, height - 34 + i / 5 * 16, cell - 2, box.on(s), () -> {
+                box.flip(s);
+                selected = box.on(s) ? box : null;
+            });
+        }
+
+        if (selected != null && selected.on(s)) {
+            Hud.Box box = selected;
+            int y = height - 70, w = Math.min(76, (width - 8) / 5), x = (width - w * 5) / 2;
+            int colour = box.colour(s);
+            button(g, "Style: " + Hud.STYLES[box.style(s)], x + 1, y, w - 2, false,
+                () -> s.set("hud." + box.key + ".style", (box.style(s) + 1) % Hud.STYLES.length));
+            button(g, colour == 0 ? "Menu Colour" : Theme.ACCENT_NAMES[colour - 1], x + w + 1, y, w - 2, false,
+                () -> s.set("hud." + box.key + ".colour", (colour + 1) % (Theme.ACCENT_NAMES.length + 1)));
+            button(g, "Title", x + w * 2 + 1, y, w - 2, box.header(s), () -> s.toggle("hud." + box.key + ".header"));
+            button(g, "Bars", x + w * 3 + 1, y, w - 2, box.bars(s), () -> s.toggle("hud." + box.key + ".bars"));
+            button(g, "Reset", x + w * 4 + 1, y, w - 2, false, () -> box.reset(s));
+            button(g, "Smaller", x + 1, y + 16, w - 2, false, () -> box.resize(s, -5));
+            button(g, "Bigger", x + w + 1, y + 16, w - 2, false, () -> box.resize(s, 5));
+            button(g, "Style For All", x + w * 2 + 1, y + 16, w - 2, false, () -> {
+                for (Hud.Box other : Hud.Box.values()) {
+                    s.set("hud." + other.key + ".style", box.style(s));
+                    s.set("hud." + other.key + ".colour", box.colour(s));
+                }
+            });
+            button(g, "Animation", x + w * 3 + 1, y + 16, w - 2, s.on("hud.animate"), () -> s.toggle("hud.animate"));
+            g.centeredText(font, box.title + ", " + box.size(s) + "%", x + w * 4 + w / 2, y + 19, 0xFFFFFFFF);
+        } else {
+            g.centeredText(font, Text.title("drag to move, click to style, scroll to resize, Esc when done"),
+                width / 2, height - 50, 0xFFFFFFFF);
         }
         super.extractRenderState(g);
     }
@@ -51,7 +100,14 @@ final class HudEditor extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        for (Button b : buttons) {
+            if (event.x() >= b.x() && event.x() < b.x() + b.w() && event.y() >= b.y() && event.y() < b.y() + 14) {
+                b.action().run();
+                return true;
+            }
+        }
         dragging = at(event.x(), event.y());
+        selected = dragging;
         if (dragging != null) {
             grabX = event.x() - areas.get(dragging).x();
             grabY = event.y() - areas.get(dragging).y();
@@ -60,16 +116,23 @@ final class HudEditor extends Screen {
         return super.mouseClicked(event, doubled);
     }
 
+    /** Position in thousandths, pulled to the edges and the middle when close. */
+    private static int snap(double pixel, int free) {
+        int value = (int) Math.round(pixel * 1000 / free);
+        value = Math.max(0, Math.min(1000, value));
+        for (int stop : new int[] {0, 500, 1000}) {
+            if (Math.abs(value - stop) * free / 1000 <= 5) return stop;
+        }
+        return value;
+    }
+
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (dragging == null) return super.mouseDragged(event, dragX, dragY);
         Hud.Area a = areas.get(dragging);
         if (a == null) return true;
-        int freeX = Math.max(1, width - a.w()), freeY = Math.max(1, height - a.h());
-        int x = (int) Math.round((event.x() - grabX) * 1000 / freeX);
-        int y = (int) Math.round((event.y() - grabY) * 1000 / freeY);
-        ElderHelper.settings.set("hud." + dragging.key + ".x", Math.max(0, Math.min(1000, x)));
-        ElderHelper.settings.set("hud." + dragging.key + ".y", Math.max(0, Math.min(1000, y)));
+        ElderHelper.settings.set("hud." + dragging.key + ".x", snap(event.x() - grabX, Math.max(1, width - a.w())));
+        ElderHelper.settings.set("hud." + dragging.key + ".y", snap(event.y() - grabY, Math.max(1, height - a.h())));
         return true;
     }
 
@@ -83,8 +146,8 @@ final class HudEditor extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         Hud.Box box = at(mouseX, mouseY);
         if (box == null || scrollY == 0) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
-        int next = box.scaleIndex(ElderHelper.settings) + (scrollY > 0 ? 1 : -1);
-        ElderHelper.settings.set("hud." + box.key + ".scale", Math.max(0, Math.min(Hud.SCALES.length - 1, next)));
+        box.resize(ElderHelper.settings, scrollY > 0 ? 5 : -5);
+        selected = box;
         return true;
     }
 

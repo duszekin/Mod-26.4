@@ -3,21 +3,27 @@ package eldermod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-/** The boxes on the game screen. Each one can be switched on, moved and resized. */
+/** The panels on the game screen. Each one can be switched on, moved, resized and styled. */
 final class Hud {
-    static final float[] SCALES = {0.6f, 0.75f, 1f, 1.25f, 1.5f};
-    static final String[] SCALE_NAMES = {"Tiny", "Small", "Normal", "Large", "Huge"};
     static final String[] TIMER_MODES = {"All Mines", "Next One Only", "Open And Next"};
+    static final String[] STYLES = {"Royal", "Glass", "Neon", "Minimal"};
+    private static final int GREEN = 0xFF62E07A, GREY = 0xFFAAB0C0, SOON = 0xFFFFC94A;
 
     /** x and y are the default place, in thousandths of the free screen space. */
     enum Box {
         TIMERS("timers", "Elder Mine Timers", false, 0, 300),
         TREASURE("treasure", "Treasure Maps", true, 1000, 20),
-        XP("xp", "XP And Blocks Left", false, 1000, 250),
+        XP("xp", "Prestige Progress", false, 1000, 250),
+        SESSION("session", "This Session", false, 0, 20),
+        STATS("stats", "Server Stats", false, 0, 550),
         STEPS("steps", "Next Step", false, 500, 0),
         MUSIC("music", "Current Song", false, 0, 750),
         COORDS("coords", "Coordinates", false, 1000, 750),
@@ -43,14 +49,70 @@ final class Hud {
             s.set("hud." + key, !on(s));
         }
 
-        int scaleIndex(Settings s) {
-            // older versions had one size for everything, used here until this box gets its own
-            int old = s.number("hud.size", 0) + 1;
-            return Math.max(0, Math.min(SCALES.length - 1, s.number("hud." + key + ".scale", old)));
+        /** Size in percent. */
+        int size(Settings s) {
+            return Math.max(50, Math.min(200, s.number("hud." + key + ".percent", 100)));
+        }
+
+        void resize(Settings s, int by) {
+            s.set("hud." + key + ".percent", Math.max(50, Math.min(200, size(s) + by)));
+        }
+
+        int style(Settings s) {
+            return Theme.pick(s, "hud." + key + ".style", 0, STYLES.length);
+        }
+
+        /** 0 follows the menu colour, otherwise one of the accent colours. */
+        int colour(Settings s) {
+            return Theme.pick(s, "hud." + key + ".colour", 0, Theme.ACCENT_NAMES.length + 1);
+        }
+
+        int accent(Settings s) {
+            int c = colour(s);
+            return c == 0 ? Theme.accent(s) : Theme.accentOf(c - 1);
+        }
+
+        boolean header(Settings s) {
+            return s.on("hud." + key + ".header");
+        }
+
+        boolean bars(Settings s) {
+            return s.on("hud." + key + ".bars");
+        }
+
+        void reset(Settings s) {
+            for (String part : new String[] {".x", ".y", ".percent", ".style", ".colour", ".header", ".bars"}) {
+                s.remove("hud." + key + part);
+            }
+        }
+
+        Item icon() {
+            return switch (this) {
+                case TIMERS -> Items.CLOCK;
+                case TREASURE -> Items.FILLED_MAP;
+                case XP -> Items.NETHER_STAR;
+                case SESSION -> Items.DIAMOND_PICKAXE;
+                case STATS -> Items.EMERALD;
+                case STEPS -> Items.WRITABLE_BOOK;
+                case MUSIC -> Items.JUKEBOX;
+                case COORDS -> Items.COMPASS;
+                case GUIDE -> Items.ENDER_EYE;
+            };
         }
     }
 
-    /** Where a box sits on the screen, in normal GUI pixels. */
+    /** One line of a panel: text on the left, value on the right and an optional bar (0 to 1, or -1). */
+    record Row(String label, String value, int colour, double part) {
+        static Row of(String label) {
+            return new Row(label, "", 0, -1);
+        }
+
+        static Row of(String label, String value) {
+            return new Row(label, value, 0, -1);
+        }
+    }
+
+    /** Where a panel sits on the screen, in normal GUI pixels. */
     record Area(int x, int y, int w, int h) {}
 
     static void render(GuiGraphicsExtractor g) {
@@ -59,46 +121,111 @@ final class Hud {
         if (mc.player == null || !s.on("hud.visible") || mc.gui.screen() instanceof HudEditor) return;
         for (Box box : Box.values()) {
             if (!box.on(s)) continue;
-            List<String> lines = lines(box);
-            if (!lines.isEmpty()) draw(g, box, lines);
+            List<Row> rows = rows(box);
+            if (!rows.isEmpty()) draw(g, box, rows);
         }
     }
 
-    static List<String> lines(Box box) {
+    static String shortNumber(double n) {
+        String[] units = {"", "k", "M", "B", "T"};
+        int u = 0;
+        while (n >= 1000 && u < units.length - 1) {
+            n /= 1000;
+            u++;
+        }
+        return u == 0 ? String.valueOf((long) n) : String.format(Locale.US, n >= 100 ? "%.0f%s" : "%.1f%s", n, units[u]);
+    }
+
+    private static String duration(double hours) {
+        if (hours > 999) return "a long time";
+        long minutes = Math.round(hours * 60);
+        return minutes >= 60 ? minutes / 60 + " h " + minutes % 60 + " min" : minutes + " min";
+    }
+
+    static List<Row> rows(Box box) {
         Minecraft mc = Minecraft.getInstance();
         Settings s = ElderHelper.settings;
-        List<String> out = new ArrayList<>();
+        List<Row> out = new ArrayList<>();
         switch (box) {
             case TIMERS -> timers(s, out);
-            case TREASURE -> out.addAll(ElderHelper.treasure.hudLines());
-            case XP -> out.addAll(ElderHelper.xp.lines());
+            case XP -> progress(out);
+            case TREASURE -> {
+                Treasure t = ElderHelper.treasure;
+                for (String line : t.hudLines()) {
+                    double part = -1;
+                    for (int kind = 0; kind < Treasure.KINDS.length; kind++) {
+                        if (line.toLowerCase(Locale.ROOT).contains(Treasure.KINDS[kind][0].toLowerCase(Locale.ROOT)) && t.need(kind) > 0) {
+                            part = t.percent(kind) / 100.0;
+                        }
+                    }
+                    out.add(new Row(line, "", 0, part));
+                }
+            }
+            case SESSION -> {
+                Session now = ElderHelper.session;
+                out.add(Row.of("Time", duration(now.millis() / 3_600_000.0)));
+                out.add(Row.of("Blocks Mined", String.format(Locale.US, "%,d", now.blocks())));
+                out.add(Row.of("Blocks Per Hour", shortNumber(now.blocksPerHour())));
+                if (now.xp() > 0) {
+                    out.add(Row.of("XP Gained", shortNumber(now.xp())));
+                    out.add(Row.of("XP Per Hour", shortNumber(now.xpPerHour())));
+                }
+            }
+            case STATS -> ElderHelper.server.stats.forEach((name, stat) ->
+                out.add(new Row(name, stat.value() + (stat.gained().isEmpty() ? "" : "  " + stat.gained()), 0, -1)));
             case STEPS -> {
                 var open = ElderHelper.steps.open();
-                if (!open.isEmpty()) out.add("Next: " + open.get(0).text());
+                if (!open.isEmpty()) out.add(Row.of(open.get(0).text()));
             }
             case MUSIC -> {
                 String song = "true".equals(s.get("music.spotify", "false")) && ElderHelper.spotify.connected()
                     ? ElderHelper.spotify.nowPlaying() : ElderHelper.music.nowPlaying();
-                if (!song.isEmpty()) out.add("Playing: " + song);
+                if (!song.isEmpty()) out.add(Row.of(song));
             }
             case COORDS -> {
                 if (mc.player != null) {
                     String[] facing = {"South", "West", "North", "East"};
-                    out.add("XYZ " + (int) Math.floor(mc.player.getX()) + " " + (int) Math.floor(mc.player.getY()) + " "
-                        + (int) Math.floor(mc.player.getZ()) + ", " + facing[Math.floorMod(Math.round(mc.player.getYRot() / 90f), 4)]);
+                    out.add(Row.of((int) Math.floor(mc.player.getX()) + "  " + (int) Math.floor(mc.player.getY()) + "  "
+                        + (int) Math.floor(mc.player.getZ()), facing[Math.floorMod(Math.round(mc.player.getYRot() / 90f), 4)]));
                 }
             }
             case GUIDE -> {
                 Guide guide = ElderHelper.guide;
-                if (guide.active()) out.add("Guiding: " + Guide.pretty(guide.targetName()) + ", " + guide.distance(guide.targetName()));
+                if (guide.active()) out.add(Row.of(Guide.pretty(guide.targetName()), String.valueOf(guide.distance(guide.targetName()))));
             }
         }
         return out;
     }
 
-    private static void timers(Settings s, List<String> out) {
+    private static void progress(List<Row> out) {
+        Xp xp = ElderHelper.xp;
+        double perHour = ElderHelper.session.xpPerHour();
+        if (perHour <= 0) perHour = ElderHelper.session.blocksPerHour() * xp.perBlock();
+        long need = Math.max(1, xp.needed(xp.rank()));
+        double inRank = Math.min(1, xp.done() / (double) need);
+        out.add(new Row("Prestige " + xp.prestige(), "Rank " + xp.letter(xp.rank()), SOON, -1));
+        if (xp.rank() < xp.ranks() - 1) {
+            out.add(new Row("To Rank " + xp.letter(xp.rank() + 1), (int) (inRank * 100) + "%", 0, inRank));
+            out.add(new Row("  " + shortNumber(xp.toNextRank()) + " XP left",
+                perHour > 0 ? duration(xp.toNextRank() / perHour) : "", GREY, -1));
+        }
+        if (xp.prestige() < 40) {
+            long total = xp.toPrestige();
+            long all = 0;
+            for (int r = 0; r < xp.ranks(); r++) all += xp.needed(r);
+            double part = Math.max(0, Math.min(1, 1 - total / (double) Math.max(1, all)));
+            out.add(new Row("To Prestige " + (xp.prestige() + 1), (int) (part * 100) + "%", 0, part));
+            out.add(new Row("  " + shortNumber(total) + " XP left", perHour > 0 ? duration(total / perHour) : "", GREY, -1));
+        } else {
+            out.add(new Row("Max Prestige", "", SOON, -1));
+        }
+        out.add(new Row(ElderHelper.server.status(), "", ElderHelper.server.liveXp() ? GREEN : GREY, -1));
+    }
+
+    private static void timers(Settings s, List<Row> out) {
         long now = System.currentTimeMillis();
         int mode = Theme.pick(s, "hud.timers.mode", 0, TIMER_MODES.length);
+        long warn = s.number("warn.minutes", 5) * 60_000L;
         Timers.Mine next = null;
         for (Timers.Mine m : Timers.MINES) {
             if (!s.on("hud.mine." + m.key())) continue;
@@ -106,20 +233,32 @@ final class Hud {
         }
         for (Timers.Mine m : Timers.MINES) {
             if (!s.on("hud.mine." + m.key())) continue;
-            if (mode == 1 && m != next || mode == 2 && m != next && !m.open(now)) continue;
-            out.add(m.name() + ": " + (m.open(now) ? "OPEN " : "") + Timers.time(m.left(now)));
+            boolean open = m.open(now);
+            if (mode == 1 && m != next || mode == 2 && m != next && !open) continue;
+            double total = open ? Timers.OPEN : m.period() - Timers.OPEN;
+            int colour = open ? GREEN : m.left(now) <= warn ? SOON : 0;
+            out.add(new Row(m.name(), (open ? "OPEN " : "") + Timers.time(m.left(now)), colour, 1 - m.left(now) / total));
         }
     }
 
-    /** Draws one box and returns where it ended up. */
-    static Area draw(GuiGraphicsExtractor g, Box box, List<String> lines) {
+    /** Draws one panel and returns where it ended up. */
+    static Area draw(GuiGraphicsExtractor g, Box box, List<Row> rows) {
         Settings s = ElderHelper.settings;
         Font font = Minecraft.getInstance().font;
-        float scale = SCALES[box.scaleIndex(s)];
-        List<String> shown = lines.stream().map(Text::title).toList();
-        int width = 0;
-        for (String line : shown) width = Math.max(width, font.width(line));
-        int w = width + 8, h = shown.size() * 11 + 5;
+        int style = box.style(s), accent = box.accent(s);
+        boolean header = box.header(s), bars = box.bars(s), moving = s.on("hud.animate");
+        String title = box.title;
+
+        int width = header ? font.width(title) + 24 : 40;
+        for (Row row : rows) {
+            int w = font.width(Text.title(row.label())) + (row.value().isEmpty() ? 0 : font.width(Text.title(row.value())) + 14);
+            width = Math.max(width, w);
+        }
+        int pad = 7, w = width + pad * 2, top = header ? 22 : 5;
+        int h = top + 3;
+        for (Row row : rows) h += bars && row.part() >= 0 ? 16 : 11;
+
+        float scale = box.size(s) / 100f;
         int freeX = Math.max(0, g.guiWidth() - (int) Math.ceil(w * scale));
         int freeY = Math.max(0, g.guiHeight() - (int) Math.ceil(h * scale));
         int x = freeX * Math.max(0, Math.min(1000, s.number("hud." + box.key + ".x", box.x))) / 1000;
@@ -128,10 +267,88 @@ final class Hud {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(scale, scale);
-        g.fill(0, 0, w, h, Theme.background(s));
-        g.fill(0, 0, 2, h, Theme.accent(s));
-        for (int i = 0; i < shown.size(); i++) g.text(font, shown.get(i), 5, 4 + i * 11, Theme.text(s), true);
+        frame(g, s, style, accent, w, h);
+        if (header) {
+            if (style != 3) g.fillGradient(2, 2, w - 2, 19, alpha(accent, 0x70), alpha(accent, 0x10));
+            g.pose().pushMatrix();
+            g.pose().translate(5, 4);
+            g.pose().scale(0.8f, 0.8f);
+            g.item(new ItemStack(box.icon()), 0, 0);
+            g.pose().popMatrix();
+            g.text(font, title, 22, 7, mix(accent, 0xFFFFFFFF, 0.35), true);
+            g.fillGradient(4, 19, w - 4, 20, accent, accent);
+        }
+        int at = top;
+        for (Row row : rows) {
+            int colour = row.colour() != 0 ? row.colour() : Theme.text(s);
+            g.text(font, Text.title(row.label()), pad, at, colour, true);
+            if (!row.value().isEmpty()) {
+                String value = Text.title(row.value());
+                g.text(font, value, w - pad - font.width(value), at, row.colour() != 0 ? row.colour() : accent, true);
+            }
+            at += 11;
+            if (bars && row.part() >= 0) {
+                bar(g, pad, at - 1, w - pad * 2, Math.max(0, Math.min(1, row.part())),
+                    row.colour() != 0 ? row.colour() : accent, moving);
+                at += 5;
+            }
+        }
         g.pose().popMatrix();
         return new Area(x, y, (int) Math.ceil(w * scale), (int) Math.ceil(h * scale));
+    }
+
+    private static void frame(GuiGraphicsExtractor g, Settings s, int style, int accent, int w, int h) {
+        int back = Theme.background(s);
+        switch (style) {
+            case 0 -> { // Royal: double trim with corner jewels
+                g.fillGradient(0, 0, w, h, back, mix(back, 0xFF000000, 0.35) & 0x00FFFFFF | back & 0xFF000000);
+                g.outline(0, 0, w, h, mix(accent, 0xFF000000, 0.45));
+                g.outline(1, 1, w - 2, h - 2, accent);
+                for (int cx : new int[] {-1, w - 3}) {
+                    for (int cy : new int[] {-1, h - 3}) {
+                        g.fill(cx, cy, cx + 4, cy + 4, mix(accent, 0xFF000000, 0.4));
+                        g.fill(cx + 1, cy + 1, cx + 3, cy + 3, mix(accent, 0xFFFFFFFF, 0.5));
+                    }
+                }
+            }
+            case 1 -> { // Glass
+                g.fillGradient(0, 0, w, h, alpha(back, 0x90), alpha(back, 0x50));
+                g.fill(0, 0, w, 1, 0x60FFFFFF);
+                g.fill(0, h - 1, w, h, alpha(accent, 0x90));
+            }
+            case 2 -> { // Neon
+                g.outline(-2, -2, w + 4, h + 4, alpha(accent, 0x30));
+                g.outline(-1, -1, w + 2, h + 2, alpha(accent, 0x70));
+                g.fill(0, 0, w, h, back);
+                g.outline(0, 0, w, h, accent);
+            }
+            default -> { // Minimal
+                g.fill(0, 0, w, h, back);
+                g.fill(0, 0, 2, h, accent);
+            }
+        }
+    }
+
+    private static void bar(GuiGraphicsExtractor g, int x, int y, int w, double part, int colour, boolean moving) {
+        g.fill(x, y, x + w, y + 4, 0xA0000000);
+        int filled = (int) Math.round(w * part);
+        if (filled <= 0) return;
+        g.fillGradient(x, y, x + filled, y + 4, mix(colour, 0xFFFFFFFF, 0.4), mix(colour, 0xFF000000, 0.3));
+        if (moving) {
+            int shine = (int) (System.currentTimeMillis() % 2200 * (w + 30) / 2200) - 15;
+            int from = Math.max(0, shine), to = Math.min(filled, shine + 10);
+            if (to > from) g.fill(x + from, y, x + to, y + 4, 0x50FFFFFF);
+        }
+    }
+
+    static int alpha(int colour, int alpha) {
+        return alpha << 24 | colour & 0xFFFFFF;
+    }
+
+    static int mix(int a, int b, double part) {
+        int r = (int) ((a >> 16 & 255) * (1 - part) + (b >> 16 & 255) * part);
+        int gr = (int) ((a >> 8 & 255) * (1 - part) + (b >> 8 & 255) * part);
+        int bl = (int) ((a & 255) * (1 - part) + (b & 255) * part);
+        return 0xFF000000 | r << 16 | gr << 8 | bl;
     }
 }

@@ -91,6 +91,7 @@ final class Treasure {
         }
         if (pos == null || mc.level.getBlockState(pos).getBlock() == state.getBlock()) return;
         pos = null;
+        ElderHelper.session.mined();
         ElderHelper.xp.mined();
         if (!settings.on("treasure.count")) return;
         String block = state.getBlock().getName().getString();
