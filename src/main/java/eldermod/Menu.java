@@ -309,9 +309,9 @@ final class Menu extends Screen {
             var names = new LinkedHashSet<String>();
             entries.forEach(e -> names.add(e[0]));
             int i = 0;
-            int w = (cw - 4) / 2;
+            int w = (cw - 8) / 3;
             for (String name : names) {
-                button(g, name, cx + (i % 2) * (w + 4), py + 28 + (i / 2) * 26, w, 22, false, () -> {
+                button(g, name, cx + (i % 3) * (w + 4), py + 28 + (i / 3) * 26, w, 22, false, () -> {
                     category = name;
                     page = 0;
                 });
