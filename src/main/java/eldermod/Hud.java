@@ -178,8 +178,8 @@ final class Hud {
                 for (String line : t.hudLines()) {
                     double part = -1;
                     for (int kind = 0; kind < Treasure.KINDS.length; kind++) {
-                        if (line.toLowerCase(Locale.ROOT).contains(Treasure.KINDS[kind][0].toLowerCase(Locale.ROOT)) && t.need(kind) > 0) {
-                            part = t.percent(kind) / 100.0;
+                        if (line.toLowerCase(Locale.ROOT).contains(Treasure.KINDS[kind][0].toLowerCase(Locale.ROOT))) {
+                            part = t.part(kind);
                         }
                     }
                     out.add(new Row(line, "", 0, part));

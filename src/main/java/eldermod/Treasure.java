@@ -3,21 +3,28 @@ package eldermod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Optional;
 
-/** Progress of each treasure map: percentage done and blocks left. */
+/**
+ * Treasure maps, followed by themselves. Maps with a long objective carry "done / needed" in their description.
+ * The others only carry a percentage, so their total is measured while you mine.
+ */
 final class Treasure {
     /** Name and the range of blocks the wiki lists (before turbo upgrades). */
     static final String[][] KINDS = {
@@ -27,15 +34,16 @@ final class Treasure {
         {"Deadlands", "2,500 to 10,250"},
         {"Elder", "1,000 to 12,000"}
     };
-    private static final Pattern PROGRESS = Pattern.compile("([0-9][0-9,]*)\\s*/\\s*([0-9][0-9,]*)");
 
     private final Settings settings;
     private BlockPos pos;
     private BlockState state;
     private int ticks;
+    private long mined, joined;
     private final boolean[] holding = new boolean[5];
     private final long[] lastSeen = new long[5];
-    /** Times of recently counted blocks, used to guess how long is left. */
+    private final TreasureMath.Estimate[] estimates = new TreasureMath.Estimate[5];
+    /** Times of recently mined blocks, used to guess how long is left. */
     private final ArrayDeque<Long> recent = new ArrayDeque<>();
 
     Treasure(Settings settings) {
@@ -46,6 +54,19 @@ final class Treasure {
         return Math.floorMod(settings.number("treasure.selected", 0), KINDS.length);
     }
 
+    private double decimal(String key, double fallback) {
+        try {
+            return Double.parseDouble(settings.get(key, String.valueOf(fallback)));
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    boolean holding(int kind) {
+        return holding[kind];
+    }
+
+    /** Blocks the map asks for, or 0 while that is not known. */
     int need(int kind) {
         return settings.number("treasure." + kind + ".need", 0);
     }
@@ -54,18 +75,44 @@ final class Treasure {
         return settings.number("treasure." + kind + ".done", 0);
     }
 
-    void set(int kind, int need, int done) {
-        settings.set("treasure." + kind + ".need", Math.max(0, need));
-        settings.set("treasure." + kind + ".done", Math.max(0, done));
+    /** 0 to 1, as the server shows it. */
+    double part(int kind) {
+        return Math.max(0, Math.min(1, decimal("treasure." + kind + ".part", 0)));
     }
 
     int percent(int kind) {
-        int need = need(kind);
-        return need == 0 ? 0 : (int) Math.min(100, done(kind) * 100L / need);
+        return (int) (part(kind) * 100 + 0.0001);
     }
 
     int left(int kind) {
         return Math.max(0, need(kind) - done(kind));
+    }
+
+    /** True if the block count comes straight from the server. */
+    boolean exact(int kind) {
+        return "true".equals(settings.get("treasure." + kind + ".exact", "false"));
+    }
+
+    boolean finished(int kind) {
+        return part(kind) >= 0.999;
+    }
+
+    /** One line saying how far this map is. */
+    String status(int kind) {
+        if (!holding[kind]) return "No map of this kind on you";
+        if (finished(kind)) return "Finished! Right-click it";
+        if (need(kind) > 0) {
+            return String.format(Locale.US, "%s%,d of %,d, %s%,d left", exact(kind) ? "" : "About ", done(kind), need(kind),
+                exact(kind) ? "" : "about ", left(kind));
+        }
+        return "Measuring the total, keep mining";
+    }
+
+    private void forget(int kind) {
+        for (String part : new String[] {"key", "need", "done", "part", "exact", "blocks", "progress"}) {
+            settings.remove("treasure." + kind + "." + part);
+        }
+        estimates[kind] = null;
     }
 
     /** Remember the block being mined, before the game handles this tick's mining. */
@@ -84,77 +131,152 @@ final class Treasure {
     }
 
     void afterTick(Minecraft mc) {
-        if (mc.player == null || mc.level == null) return;
-        if (++ticks % 20 == 0) {
-            findMaps(mc);
-            readMaps(mc);
+        if (mc.player == null || mc.level == null) {
+            joined = 0;
+            return;
         }
-        if (pos == null || mc.level.getBlockState(pos).getBlock() == state.getBlock()) return;
-        pos = null;
-        ElderHelper.session.mined();
-        ElderHelper.xp.mined();
-        if (!settings.on("treasure.count")) return;
-        String block = state.getBlock().getName().getString();
-        int kind = counting(mc, block);
-        if (kind < 0 || need(kind) == 0 || left(kind) == 0) return;
-        set(kind, need(kind), done(kind) + 1);
-        recent.add(System.currentTimeMillis());
-        if (left(kind) == 0) ElderHelper.say(KINDS[kind][0] + " Treasure Map is finished. Right-click it.");
-        if (settings.on("treasure.actionbar") && !ElderHelper.guide.active()) {
-            mc.player.sendOverlayMessage(Component.literal(Text.title(
-                KINDS[kind][0] + " map " + percent(kind) + "%, " + left(kind) + " blocks left")));
+        if (joined == 0) joined = System.currentTimeMillis();
+        if (pos != null && mc.level.getBlockState(pos).getBlock() != state.getBlock()) {
+            pos = null;
+            mined++;
+            recent.add(System.currentTimeMillis());
+            while (recent.size() > 200) recent.poll();
+            ElderHelper.session.mined();
+            ElderHelper.xp.mined();
         }
+        if (++ticks % 10 == 0) scan(mc);
     }
 
-    private static int kindOf(ItemStack stack) {
-        String name = stack.getHoverName().getString().toLowerCase(Locale.ROOT);
-        if (!name.contains("treasure map")) return -1;
+    private static String plainName(ItemStack stack) {
+        return ServerData.clean(stack.getHoverName().getString().replaceAll("[\\uE000-\\uF8FF]+", " "))
+            .toLowerCase(Locale.ROOT);
+    }
+
+    private static CompoundTag data(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data == null ? new CompoundTag() : data.copyTag();
+    }
+
+    private static int kindOf(ItemStack stack, CompoundTag data) {
+        String id = data.getStringOr("treasure-id", "").toLowerCase(Locale.ROOT);
+        String name = plainName(stack);
+        if (id.isEmpty() && !name.contains("treasure map")) return -1;
         for (int kind = 0; kind < KINDS.length; kind++) {
-            if (name.contains(KINDS[kind][0].toLowerCase(Locale.ROOT))) return kind;
+            String wanted = KINDS[kind][0].toLowerCase(Locale.ROOT);
+            if (id.contains(wanted) || name.contains(wanted)) return kind;
         }
         return -1;
     }
 
-    private boolean fits(int kind, String block) {
-        if (need(kind) == 0 || left(kind) == 0) return false;
-        String only = settings.get("treasure.block", "");
-        return kind != 4 || only.isEmpty() || only.equals(block);
+    /** How full the drawn bar is, which the server puts in its colour's red. */
+    private static double bar(Component line) {
+        return line.visit((style, text) -> text.chars().anyMatch(c -> TreasureMath.BARS.indexOf(c) >= 0) && style.getColor() != null
+            ? Optional.of((style.getColor().getValue() >> 16 & 255) / 255.0) : Optional.<Double>empty(), Style.EMPTY).orElse(-1.0);
     }
 
-    /** The server fills the first unfinished map, hotbar first, then from the top left. */
-    private int counting(Minecraft mc, String block) {
-        var inventory = mc.player.getInventory();
-        boolean any = false;
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            int kind = kindOf(inventory.getItem(i));
-            if (kind < 0) continue;
-            any = true;
-            // a Deadlands map only counts there, so it has to be selected by hand
-            if (kind == 3 && selected() != 3) continue;
-            if (fits(kind, block)) return kind;
-        }
-        int kind = selected();
-        return !any && fits(kind, block) ? kind : -1;
-    }
-
-    private void findMaps(Minecraft mc) {
-        var inventory = mc.player.getInventory();
-        boolean[] now = new boolean[KINDS.length];
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            int kind = kindOf(inventory.getItem(i));
-            if (kind >= 0) now[kind] = true;
-        }
-        long time = System.currentTimeMillis();
-        for (int kind = 0; kind < KINDS.length; kind++) {
-            if (now[kind]) {
-                if (!holding[kind]) ElderHelper.say("You have a " + KINDS[kind][0] + " Treasure Map. Press B, Treasure to set its blocks.");
-                lastSeen[kind] = time;
-                holding[kind] = true;
-            } else if (holding[kind] && time - lastSeen[kind] > 30_000) {
-                holding[kind] = false;
-                // an opened map: forget its numbers so the next one starts fresh
-                if (need(kind) > 0 && left(kind) == 0) set(kind, 0, 0);
+    private static TreasureMath.Reading read(ItemStack stack) {
+        ItemLore lore = stack.get(DataComponents.LORE);
+        List<String> lines = new ArrayList<>();
+        double bar = -1;
+        if (lore != null) {
+            for (Component line : lore.lines()) {
+                lines.add(line.getString());
+                if (bar < 0) bar = bar(line);
             }
+        }
+        return TreasureMath.read(lines, bar, ServerData::clean);
+    }
+
+    /** Looks through the inventory for maps and takes what each one says. */
+    private void scan(Minecraft mc) {
+        var inventory = mc.player.getInventory();
+        long now = System.currentTimeMillis();
+        boolean[] seen = new boolean[KINDS.length];
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (stack.isEmpty()) continue;
+            CompoundTag data = data(stack);
+            int kind = kindOf(stack, data);
+            if (kind < 0 || seen[kind]) continue;
+            seen[kind] = true;
+            lastSeen[kind] = now;
+            String key = data.getStringOr("treasure-uuid", "") + " " + data.getLongOr("treasure-started-at", 0);
+            update(mc, kind, key, read(stack), !holding[kind]);
+            holding[kind] = true;
+        }
+        for (int kind = 0; kind < KINDS.length; kind++) {
+            // a map being dragged around is in no slot for a moment, and so is everything while changing server
+            if (!seen[kind] && now - Math.max(lastSeen[kind], joined) > 15_000) {
+                holding[kind] = false;
+                if (settings.data.containsKey("treasure." + kind + ".key")) forget(kind);
+            }
+        }
+    }
+
+    private void update(Minecraft mc, int kind, String key, TreasureMath.Reading map, boolean appeared) {
+        String at = "treasure." + kind + ".";
+        boolean fresh = !key.equals(settings.get(at + "key", ""));
+        if (fresh) {
+            forget(kind);
+            settings.set(at + "key", key);
+        }
+        if (fresh || appeared) {
+            ElderHelper.say("Tracking your " + KINDS[kind][0] + " Treasure Map");
+        }
+        double before = part(kind);
+        double part = map.part();
+        // a finished map drops its numbers, and may drop the percentage with them
+        if (map.need() == 0 && part < 0) {
+            if (!exact(kind) || fresh) return;
+            part = 1;
+        }
+        if (map.need() > 0) {
+            settings.set(at + "exact", true);
+            settings.set(at + "need", map.need());
+            settings.set(at + "done", map.done());
+        } else if (exact(kind) && part >= 0.995) {
+            part = 1;
+            settings.set(at + "done", need(kind));
+        } else {
+            settings.set(at + "exact", false);
+            measure(kind, part);
+        }
+        if (part != before) settings.set(at + "part", part);
+        if (part == before || fresh) return;
+
+        settings.set("treasure.selected", kind);
+        // only one map fills at a time, so the others must not be charged for these blocks
+        for (int other = 0; other < KINDS.length; other++) {
+            if (other != kind && estimates[other] != null) estimates[other].pause();
+        }
+        if (part >= 0.999 && before < 0.999) {
+            ElderHelper.say(KINDS[kind][0] + " Treasure Map is finished. Right-click it");
+            Sounds.ping(settings, "");
+        } else if (settings.on("treasure.actionbar") && !ElderHelper.guide.active()) {
+            mc.player.sendOverlayMessage(Component.literal(Text.title(KINDS[kind][0] + " map " + percent(kind) + "%"
+                + (need(kind) > 0 ? ", " + (exact(kind) ? "" : "about ") + left(kind) + " blocks left" : ""))));
+        }
+    }
+
+    /** For maps that only show a percentage. */
+    private void measure(int kind, double part) {
+        String at = "treasure." + kind + ".";
+        TreasureMath.Estimate estimate = estimates[kind];
+        if (estimate == null) {
+            estimate = estimates[kind] = new TreasureMath.Estimate();
+            estimate.blocks = decimal(at + "blocks", 0);
+            estimate.progress = decimal(at + "progress", 0);
+        }
+        double had = estimate.progress;
+        estimate.see(part, mined);
+        if (estimate.progress != had) {
+            settings.set(at + "blocks", estimate.blocks);
+            settings.set(at + "progress", estimate.progress);
+        }
+        int total = estimate.total();
+        if (total > 0) {
+            settings.set(at + "need", total);
+            settings.set(at + "done", (int) Math.round(part * total));
         }
     }
 
@@ -172,83 +294,44 @@ final class Treasure {
         settings.toggle("hud.treasure");
         if (settings.on("hud.treasure")) settings.set("hud.visible", true);
         ElderHelper.say("Treasure map text " + (settings.on("hud.treasure") ? "on" : "off"));
-        if (settings.on("hud.treasure") && hudLines().isEmpty()) {
-            ElderHelper.say("No map found. Type !map and your block number, for example !map 3500");
-        }
-    }
-
-    /** !map shows or hides the text; !map <needed> [mined] sets the numbers without the menu. */
-    void command(Minecraft mc, String arg) {
-        if (arg.isEmpty()) {
-            toggleText();
-            return;
-        }
-        String[] p = arg.replace(",", "").split("\\s+");
-        try {
-            int need = Integer.parseInt(p[0]);
-            int kind = mc.player == null ? -1 : kindOf(mc.player.getMainHandItem());
-            for (int k = 0; kind < 0 && k < KINDS.length; k++) if (holding[k]) kind = k;
-            if (kind < 0) kind = selected();
-            set(kind, need, p.length > 1 ? Integer.parseInt(p[1]) : done(kind));
-            settings.set("treasure.selected", kind);
-            settings.set("hud.treasure", true);
-            ElderHelper.say(KINDS[kind][0] + " map: " + percent(kind) + "%, " + left(kind) + " blocks left");
-        } catch (NumberFormatException e) {
-            ElderHelper.say("Use: !map 3500 or !map 3500 1200");
-        }
     }
 
     List<String> hudLines() {
         List<String> lines = new ArrayList<>();
         for (int kind = 0; kind < KINDS.length; kind++) {
-            if (!holding[kind] && !(need(kind) > 0 && left(kind) > 0)) continue;
+            if (!holding[kind]) continue;
             String name = KINDS[kind][0] + " map: ";
-            if (need(kind) == 0) lines.add(name + "set blocks in menu (B)");
-            else if (left(kind) == 0) lines.add(name + "finished! right-click it");
-            else lines.add(name + percent(kind) + "%, " + left(kind) + " left, " + timeLeft(kind));
+            if (finished(kind)) lines.add(name + "finished! right-click it");
+            else if (need(kind) == 0) lines.add(name + percent(kind) + "%, measuring");
+            else lines.add(name + percent(kind) + "%, " + (exact(kind) ? "" : "~") + left(kind) + " left, " + timeLeft(kind));
         }
         return lines;
     }
 
-    /** Prints the held item's name and description, to check what the server puts on a map. */
+    /** Saves the held item exactly as the server sends it, in case a map is not picked up. */
     void describeHeld(Minecraft mc) {
         if (mc.player == null) return;
         ItemStack stack = mc.player.getMainHandItem();
-        ElderHelper.say("Item: " + stack.getHoverName().getString());
+        StringBuilder out = new StringBuilder("Name: " + escape(stack.getHoverName().getString()) + "\n");
+        out.append("Data: ").append(escape(data(stack).toString())).append('\n');
         ItemLore lore = stack.get(DataComponents.LORE);
-        if (lore == null) ElderHelper.say("It has no description");
-        else for (Component line : lore.lines()) ElderHelper.say(line.getString());
+        if (lore != null) {
+            for (Component line : lore.lines()) out.append(escape(line.getString())).append("  bar=").append(bar(line)).append('\n');
+        }
+        try {
+            Files.writeString(Platform.configDir().resolve("minebounds-map-info.txt"), out);
+            ElderHelper.say("Saved what this item says to config/minebounds-map-info.txt");
+        } catch (IOException e) {
+            ElderHelper.say("Could not save the file");
+        }
     }
 
-    /** If a map's description contains "done / needed", trust that over our own count. */
-    boolean readMaps(Minecraft mc) {
-        if (mc.player == null) return false;
-        boolean found = false;
-        var inventory = mc.player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
-            String name = stack.getHoverName().getString().toLowerCase(Locale.ROOT);
-            if (!name.contains("treasure map")) continue;
-            ItemLore lore = stack.get(DataComponents.LORE);
-            if (lore == null) continue;
-            for (int kind = 0; kind < KINDS.length; kind++) {
-                if (!name.contains(KINDS[kind][0].toLowerCase(Locale.ROOT))) continue;
-                for (Component line : lore.lines()) {
-                    Matcher m = PROGRESS.matcher(line.getString());
-                    if (!m.find()) continue;
-                    try {
-                        int done = Integer.parseInt(m.group(1).replace(",", ""));
-                        int need = Integer.parseInt(m.group(2).replace(",", ""));
-                        if (need >= 100 && done <= need) {
-                            set(kind, need, done);
-                            found = true;
-                        }
-                    } catch (NumberFormatException e) {
-                        // not a block count
-                    }
-                }
-            }
+    private static String escape(String text) {
+        StringBuilder out = new StringBuilder();
+        for (char c : text.toCharArray()) {
+            if (c >= 32 && c < 127) out.append(c);
+            else out.append(String.format("\\u%04x", (int) c));
         }
-        return found;
+        return out.toString();
     }
 }

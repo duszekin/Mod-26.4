@@ -27,8 +27,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v9.0.0 >/dev/null 2>&1 || gh release create v9.0.0 --title "Project Elder 9.0.0" --notes "NeoForge for 26.4. Download the .jar below." --target "$GITHUB_SHA"
-          gh release upload v9.0.0 build/libs/*.jar --clobber
+          gh release view v9.1.0 >/dev/null 2>&1 || gh release create v9.1.0 --title "Project Elder 9.1.0" --notes "NeoForge for 26.4. Download the .jar below." --target "$GITHUB_SHA"
+          gh release upload v9.1.0 build/libs/*.jar --clobber
   fabric:
     needs: build
     runs-on: ubuntu-latest
@@ -53,5 +53,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v9.0.0 fabric/build/libs/project-elder-fabric-9.0.0.jar --clobber
-          gh release edit v9.0.0 --notes "NeoForge for 26.4, Fabric for 26.4.1. Download the .jar for your loader below. Fabric also needs Fabric API."
+          gh release upload v9.1.0 fabric/build/libs/project-elder-fabric-9.1.0.jar --clobber
+          gh release edit v9.1.0 --notes "NeoForge for 26.4, Fabric for 26.4.1. Download the .jar for your loader below. Fabric also needs Fabric API."

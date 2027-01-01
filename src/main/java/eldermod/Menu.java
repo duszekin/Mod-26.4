@@ -124,13 +124,6 @@ final class Menu extends Screen {
                         v -> settings.set("xp.block", Math.max(1, parse(v))));
                 }
             }
-            case "Treasure" -> {
-                int kind = treasure.selected();
-                box(cx + 44, top + 108, 50, String.valueOf(treasure.need(kind)),
-                    v -> treasure.set(kind, parse(v), treasure.done(kind)));
-                box(cx + 140, top + 108, 50, String.valueOf(treasure.done(kind)),
-                    v -> treasure.set(kind, treasure.need(kind), parse(v)));
-            }
             case "Pickaxe" -> {
                 box(cx + 40, top + 40, 30, String.valueOf(settings.number("pick.weight", 100)),
                     v -> settings.set("pick.weight", parse(v)));
@@ -603,44 +596,25 @@ final class Menu extends Screen {
             Ui.item(g, Ui.icon(icons[i]), x + (w - 16) / 2, top + 3);
             g.centeredText(font, font.plainSubstrByWidth(Treasure.KINDS[i][0], w - 2), x + w / 2, top + 21,
                 i == kind ? 0xFFFFFFFF : GREY);
-            Ui.bar(g, x + 5, top + 32, w - 10, 3, treasure.percent(i) / 100.0, accent());
+            Ui.bar(g, x + 5, top + 32, w - 10, 3, treasure.holding(i) ? treasure.part(i) : 0, accent());
         }
         card(g, cx, top + 42, cw, 60);
-        big(g, treasure.percent(kind) + "%", cx + 8, top + 50, 2.5f, accent());
+        boolean held = treasure.holding(kind);
+        big(g, held ? treasure.percent(kind) + "%" : "-", cx + 8, top + 50, 2.5f, accent());
         int textX = cx + 20 + (int) (font.width("100%") * 2.5f);
         label(g, Treasure.KINDS[kind][0] + " Map", textX, top + 50, cx + cw - textX - 4, white());
-        label(g, treasure.need(kind) == 0 ? "Type its blocks below" : String.format(Locale.US, "%,d blocks left",
-            treasure.left(kind)), textX, top + 62, cx + cw - textX - 4, white());
+        label(g, !held || treasure.finished(kind) ? "" : treasure.need(kind) == 0 ? "Total not known yet"
+            : String.format(Locale.US, "%s%,d blocks left", treasure.exact(kind) ? "" : "About ", treasure.left(kind)),
+            textX, top + 62, cx + cw - textX - 4, treasure.finished(kind) ? GREEN : white());
         label(g, "Usually " + Treasure.KINDS[kind][1], textX, top + 74, cx + cw - textX - 4, GREY);
-        Ui.bar(g, cx + 6, top + 90, cw - 12, 6, treasure.percent(kind) / 100.0, accent());
+        Ui.bar(g, cx + 6, top + 90, cw - 12, 6, held ? treasure.part(kind) : 0, accent());
 
-        label(g, "Need", cx + 16, top + 112, 30, GREY);
-        label(g, "Mined", cx + 108, top + 112, 34, GREY);
-        button(g, "Reset", cx + 196, top + 108, 40, () -> {
-            treasure.set(kind, treasure.need(kind), 0);
-            rebuildWidgets();
-        });
+        label(g, treasure.status(kind), cx + 2, top + 108, cw - 4, treasure.finished(kind) && held ? GREEN : white());
+        label(g, "Tracked by itself. Nothing to type in.", cx + 2, top + 119, cw - 4, GREY);
         int half = (cw - 4) / 2;
-        toggle(g, "Count Blocks", cx, top + 128, half, settings.on("treasure.count"), () -> settings.toggle("treasure.count"));
-        toggle(g, "Show On Screen", cx + half + 4, top + 128, half, settings.on("hud.treasure"), treasure::toggleText);
-        int bw = kind == 4 ? half : cw;
-        button(g, "Read My Maps", cx, top + 150, bw, () -> {
-            if (!treasure.readMaps(Minecraft.getInstance())) {
-                ElderHelper.say("No block count found on your maps. Type the numbers in.");
-            }
-            rebuildWidgets();
-        });
-        if (kind == 4) {
-            String only = settings.get("treasure.block", "");
-            button(g, only.isEmpty() ? "Use Block I Look At" : "Only " + only + " (Clear)", cx + half + 4, top + 150, half, () -> {
-                Minecraft mc = Minecraft.getInstance();
-                if (!only.isEmpty()) settings.set("treasure.block", "");
-                else if (mc.level != null && mc.hitResult instanceof BlockHitResult hit
-                        && hit.getType() == HitResult.Type.BLOCK) {
-                    settings.set("treasure.block", mc.level.getBlockState(hit.getBlockPos()).getBlock().getName().getString());
-                }
-            });
-        }
+        toggle(g, "Show On Screen", cx, top + 132, half, settings.on("hud.treasure"), treasure::toggleText);
+        toggle(g, "Action Bar %", cx + half + 4, top + 132, half, settings.on("treasure.actionbar"),
+            () -> settings.toggle("treasure.actionbar"));
     }
 
     private void strategy(GuiGraphicsExtractor g) {

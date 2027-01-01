@@ -99,7 +99,7 @@ public final class ElderHelper implements ClientModInitializer {
         String arg = p.length > 1 ? p[1].trim() : "";
         switch (p[0].toLowerCase(Locale.ROOT)) {
             case "!elder" -> timers.print();
-            case "!map" -> treasure.command(Minecraft.getInstance(), arg);
+            case "!map" -> treasure.toggleText();
             case "!mapinfo" -> treasure.describeHeld(Minecraft.getInstance());
             case "!go" -> guide.go(Guide.key(arg));
             case "!stop" -> guide.stop();
